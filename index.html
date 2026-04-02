@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>経穴学習アプリ</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Noto+Sans+JP:wght@300;400;500;700&display=swap');
+
+:root {
+  --bg:      #0c0b09;
+  --surf:    #161410;
+  --card:    #1e1b15;
+  --border:  #2e2a22;
+  --gold:    #c8a84b;
+  --gold2:   #e6c96e;
+  --red:     #b5342a;
+  --red2:    #e05040;
+  --green:   #2d7a4f;
+  --green2:  #3daa6a;
+  --text:    #ede8da;
+  --muted:   #7a6e58;
+  --radius:  14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* ─── HEADER ─── */
+.hdr{position:sticky;top:0;z-index:300;background:var(--surf);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:12px 16px;}
+.hdr-title{font-family:'Shippori Mincho',serif;font-size:17px;color:var(--gold);letter-spacing:.12em;}
+.hdr-pill{font-size:11px;color:var(--muted);background:var(--card);
+  border:1px solid var(--border);border-radius:20px;padding:3px 11px;}
+.hdr-pill b{color:var(--green2);}
+
+/* ─── BOTTOM TABS ─── */
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:300;background:var(--surf);
+  border-top:1px solid var(--border);display:flex;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:8px 4px 10px;cursor:pointer;color:var(--muted);font-size:10px;gap:3px;
+  border:none;background:none;font-family:'Noto Sans JP',sans-serif;transition:color .2s;}
+.tab .ti{font-size:20px;line-height:1;}
+.tab.on{color:var(--gold);}
+
+/* ─── SCREENS ─── */
+.scr{display:none;padding:16px 14px 80px;max-width:680px;margin:0 auto;animation:fadeUp .3s ease;}
+.scr.on{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── HOME ─── */
+.home-hero{text-align:center;padding:28px 0 20px;}
+.home-hero h1{font-family:'Shippori Mincho',serif;font-size:30px;color:var(--gold2);margin-bottom:6px;}
+.home-hero p{font-size:12px;color:var(--muted);line-height:1.9;}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;}
+.stat-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px 8px;text-align:center;}
+.stat-n{font-family:'Shippori Mincho',serif;font-size:26px;color:var(--gold2);line-height:1;margin-bottom:3px;}
+.stat-l{font-size:10px;color:var(--muted);}
+.mode-list{display:flex;flex-direction:column;gap:8px;}
+.mode-btn{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;text-align:left;
+  width:100%;font-family:'Noto Sans JP',sans-serif;color:var(--text);transition:all .2s;}
+.mode-btn:hover{border-color:var(--gold);transform:translateY(-1px);box-shadow:0 4px 18px rgba(200,168,75,.1);}
+.mode-icon{font-size:26px;flex-shrink:0;}
+.mode-ttl{font-size:14px;font-weight:500;margin-bottom:2px;}
+.mode-dsc{font-size:11px;color:var(--muted);}
+.mode-arr{margin-left:auto;color:var(--muted);font-size:20px;}
+
+/* ─── MERIDIAN FILTER ─── */
+.meridian-scroll{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:14px;}
+.meridian-scroll::-webkit-scrollbar{display:none;}
+.mchip{padding:5px 12px;border-radius:20px;border:1px solid var(--border);font-size:11px;
+  color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .2s;background:var(--card);}
+.mchip.on{border-color:var(--gold);color:var(--gold);background:rgba(200,168,75,.08);}
+
+/* ─── FLASH CARD ─── */
+.fc-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:11px;color:var(--muted);}
+.fc-progress{height:3px;background:var(--border);border-radius:2px;margin-bottom:14px;}
+.fc-progress-bar{height:100%;background:var(--gold);border-radius:2px;transition:width .4s;}
+
+.fc-scene{perspective:1400px;height:280px;cursor:pointer;user-select:none;margin-bottom:16px;}
+.fc-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,0,.2,1);}
+.fc-scene.flipped .fc-inner{transform:rotateY(180deg);}
+.fc-face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 20px;border:1px solid var(--border);}
+.fc-front{background:linear-gradient(145deg,#28231a,#161210);
+  box-shadow:0 6px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(200,168,75,.12);}
+.fc-back{background:linear-gradient(145deg,#172014,#0e1409);
+  transform:rotateY(180deg);
+  box-shadow:0 6px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(61,170,106,.12);}
+.fc-hint{font-size:9px;letter-spacing:.14em;color:var(--muted);margin-bottom:10px;text-transform:uppercase;}
+.fc-who{font-size:11px;color:var(--gold);letter-spacing:.08em;
+  background:rgba(200,168,75,.1);padding:3px 12px;border-radius:20px;
+  border:1px solid rgba(200,168,75,.2);margin-bottom:8px;}
+.fc-kanji{font-family:'Shippori Mincho',serif;font-size:52px;font-weight:800;
+  color:var(--gold2);line-height:1;margin-bottom:6px;}
+.fc-roman{font-size:13px;color:var(--muted);font-style:italic;margin-bottom:8px;}
+.fc-meridian{font-size:11px;color:var(--muted);padding:3px 10px;border-radius:20px;
+  background:var(--card);border:1px solid var(--border);}
+.fc-tap{position:absolute;bottom:12px;font-size:9px;color:var(--muted);opacity:.6;letter-spacing:.06em;}
+
+.fc-back-body{width:100%;text-align:center;}
+.fc-loc-label{font-size:10px;color:var(--green2);letter-spacing:.08em;margin-bottom:8px;}
+.fc-loc{font-size:13px;line-height:1.9;color:var(--text);margin-bottom:12px;}
+.fc-tags{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;}
+.fc-tag{font-size:10px;background:rgba(61,170,106,.1);color:var(--green2);
+  border:1px solid rgba(61,170,106,.2);padding:3px 9px;border-radius:20px;}
+
+.fc-nav{display:flex;gap:8px;margin-bottom:10px;}
+.btn{flex:1;padding:13px;border:1px solid var(--border);border-radius:12px;
+  background:var(--card);color:var(--text);font-size:13px;cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;transition:all .2s;text-align:center;}
+.btn:hover{border-color:var(--gold);color:var(--gold);}
+.btn.primary{background:var(--gold);color:#120f08;border-color:var(--gold);font-weight:600;}
+.btn.primary:hover{background:var(--gold2);}
+.btn.green{background:var(--green);color:#fff;border-color:var(--green);}
+.btn.green:hover{background:var(--green2);}
+.btn.red-line{border-color:rgba(224,80,64,.4);color:var(--red2);}
+.btn.red-line:hover{background:rgba(224,80,64,.1);}
+
+.fc-mark-row{display:flex;gap:8px;}
+
+/* ─── QUIZ ─── */
+.qz-bar{display:flex;gap:3px;height:5px;margin-bottom:14px;}
+.qz-seg{flex:1;border-radius:3px;background:var(--border);}
+.qz-seg.ok{background:var(--green2);}
+.qz-seg.ng{background:var(--red2);}
+
+.qz-q{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px 18px;margin-bottom:14px;text-align:center;}
+.qz-type{font-size:9px;letter-spacing:.12em;color:var(--gold);margin-bottom:8px;}
+.qz-main{font-family:'Shippori Mincho',serif;font-size:24px;color:var(--gold2);
+  margin-bottom:8px;line-height:1.4;}
+.qz-sub{font-size:12px;color:var(--muted);line-height:1.8;}
+
+.qz-choices{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;}
+.qz-choice{padding:14px 16px;background:var(--card);border:1px solid var(--border);
+  border-radius:12px;font-size:13px;color:var(--text);cursor:pointer;text-align:left;
+  font-family:'Noto Sans JP',sans-serif;line-height:1.6;transition:all .2s;width:100%;}
+.qz-choice:hover:not(:disabled){border-color:var(--gold);color:var(--gold);}
+.qz-choice.ok{border-color:var(--green2);background:rgba(61,170,106,.1);color:var(--green2);}
+.qz-choice.ng{border-color:var(--red2);background:rgba(224,80,64,.07);color:var(--red2);}
+.qz-choice.reveal{border-color:var(--green2);background:rgba(61,170,106,.06);color:var(--green2);}
+.qz-choice:disabled{cursor:default;}
+
+.qz-exp{background:var(--surf);border:1px solid var(--border);border-radius:12px;
+  padding:14px 16px;margin-bottom:12px;font-size:12px;line-height:1.9;display:none;}
+.qz-exp.on{display:block;animation:fadeUp .25s ease;}
+.qz-exp-ttl{font-size:10px;color:var(--gold);letter-spacing:.08em;margin-bottom:6px;}
+
+.qz-result{text-align:center;padding:32px 16px;}
+.qz-result-n{font-family:'Shippori Mincho',serif;font-size:70px;color:var(--gold2);line-height:1;margin-bottom:6px;}
+.qz-result-l{font-size:13px;color:var(--muted);margin-bottom:22px;}
+
+/* ─── LIST ─── */
+.list-search{width:100%;background:var(--card);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px;color:var(--text);font-size:13px;
+  font-family:'Noto Sans JP',sans-serif;margin-bottom:12px;outline:none;}
+.list-search:focus{border-color:var(--gold);}
+.list-section{margin-bottom:18px;}
+.list-section-hdr{font-size:11px;letter-spacing:.1em;color:var(--gold);
+  padding:6px 0 8px;border-bottom:1px solid var(--border);margin-bottom:8px;}
+.list-item{display:flex;align-items:center;padding:10px 12px;border-radius:10px;
+  border:1px solid var(--border);background:var(--card);margin-bottom:6px;cursor:pointer;transition:all .2s;}
+.list-item:hover{border-color:var(--gold);}
+.list-item.learned{border-color:rgba(61,170,106,.35);background:rgba(61,170,106,.05);}
+.li-who{font-size:10px;color:var(--gold);width:44px;flex-shrink:0;}
+.li-name{font-family:'Shippori Mincho',serif;font-size:17px;color:var(--text);flex:1;}
+.li-roman{font-size:10px;color:var(--muted);flex:1.5;}
+.li-check{font-size:16px;width:20px;text-align:right;flex-shrink:0;}
+
+/* ─── DETAIL SHEET (bottom sheet) ─── */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:400;display:none;backdrop-filter:blur(2px);}
+.sheet-overlay.on{display:block;}
+.sheet{position:fixed;bottom:0;left:0;right:0;z-index:401;background:var(--surf);
+  border-radius:22px 22px 0 0;border:1px solid var(--border);border-bottom:none;
+  padding:20px 18px 40px;max-height:85vh;overflow-y:auto;
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);}
+.sheet.on{transform:translateY(0);}
+.sheet-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;}
+.sh-who{font-size:11px;color:var(--gold);letter-spacing:.08em;margin-bottom:4px;}
+.sh-name{font-family:'Shippori Mincho',serif;font-size:36px;font-weight:800;color:var(--gold2);margin-bottom:2px;}
+.sh-roman{font-size:13px;color:var(--muted);font-style:italic;margin-bottom:10px;}
+.sh-meridian{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;
+  background:var(--card);border:1px solid var(--border);color:var(--muted);margin-bottom:16px;}
+.sh-sec{font-size:10px;letter-spacing:.1em;color:var(--muted);margin-bottom:6px;margin-top:14px;}
+.sh-loc{font-size:13px;line-height:1.9;color:var(--text);}
+.sh-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.sh-tag{font-size:11px;background:rgba(200,168,75,.1);color:var(--gold);
+  border:1px solid rgba(200,168,75,.2);padding:3px 9px;border-radius:20px;}
+.sh-learn-btn{margin-top:18px;width:100%;padding:13px;border-radius:12px;
+  border:1px solid var(--green);background:rgba(45,122,79,.15);color:var(--green2);
+  font-size:13px;font-family:'Noto Sans JP',sans-serif;cursor:pointer;transition:all .2s;}
+.sh-learn-btn:hover{background:rgba(45,122,79,.3);}
+.sh-learn-btn.done{background:var(--green);color:#fff;border-color:var(--green);}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-title">経穴学習</div>
+  <div class="hdr-pill">習得 <b id="hdrLearned">0</b> / <b id="hdrTotal">0</b></div>
+</div>
+
+<!-- ─── SCREENS ─── -->
+<div class="scr on" id="scr-home">
+  <div class="home-hero">
+    <h1>経穴を覚えよう</h1>
+    <p>14経脈・全361穴収録<br>カード → クイズ → 一覧 で効率よくマスター</p>
+  </div>
+  <div class="stat-row">
+    <div class="stat-box"><div class="stat-n" id="stTotal">361</div><div class="stat-l">全穴数</div></div>
+    <div class="stat-box"><div class="stat-n" id="stLearned" style="color:var(--green2)">0</div><div class="stat-l">習得済み</div></div>
+    <div class="stat-box" style="border-color:rgba(200,168,75,.3)"><div class="stat-n" id="stPriority" style="color:var(--gold2)">0/16</div><div class="stat-l" style="color:var(--gold);">⭐ 優先穴</div></div>
+  </div>
+  <div class="mode-list">
+    <button class="mode-btn" onclick="goPriority()" style="border-color:rgba(200,168,75,.4);background:rgba(200,168,75,.05);">
+      <span class="mode-icon">⭐</span>
+      <div><div class="mode-ttl" style="color:var(--gold2);">まず覚える16穴</div><div class="mode-dsc">臨床最頻用・初心者はここから</div></div>
+      <span class="mode-arr" style="color:var(--gold);">›</span>
+    </button>
+    <button class="mode-btn" onclick="goFlash()">
+      <span class="mode-icon">🃏</span>
+      <div><div class="mode-ttl">フラッシュカード</div><div class="mode-dsc">経絡別に絞って暗記</div></div>
+      <span class="mode-arr">›</span>
+    </button>
+    <button class="mode-btn" onclick="goQuiz()">
+      <span class="mode-icon">❓</span>
+      <div><div class="mode-ttl">4択クイズ</div><div class="mode-dsc">全パターンランダム出題</div></div>
+      <span class="mode-arr">›</span>
+    </button>
+    <button class="mode-btn" onclick="goList()">
+      <span class="mode-icon">📋</span>
+      <div><div class="mode-ttl">経穴一覧</div><div class="mode-dsc">経絡別に全穴を確認</div></div>
+      <span class="mode-arr">›</span>
+    </button>
+  </div>
+</div>
+
+<div class="scr" id="scr-flash">
+  <div class="fc-meta">
+    <span id="fcMeta">1 / 11</span>
+    <span id="fcMeridianLabel" style="font-size:11px;color:var(--gold)">手の太陰肺経</span>
+  </div>
+  <div class="fc-progress"><div class="fc-progress-bar" id="fcBar" style="width:0%"></div></div>
+
+  <div class="meridian-scroll" id="fcMeridianFilter"></div>
+
+  <div class="fc-scene" id="fcScene" onclick="flipCard()">
+    <div class="fc-inner" id="fcInner">
+      <div class="fc-face fc-front">
+        <div class="fc-hint">ACUPOINT</div>
+        <div class="fc-who" id="fcWho">LU1</div>
+        <div class="fc-kanji" id="fcKanji">中府</div>
+        <div class="fc-roman" id="fcRoman">Zhongfu</div>
+        <div class="fc-meridian" id="fcMer">手の太陰肺経</div>
+        <div class="fc-tap">タップして場所・効果を確認 →</div>
+      </div>
+      <div class="fc-face fc-back">
+        <div class="fc-back-body">
+          <div class="fc-loc-label">📌 ツボの場所</div>
+          <div class="fc-loc" id="fcLoc"></div>
+          <div id="fcReason" style="display:none;font-size:11px;color:var(--gold);background:rgba(200,168,75,.1);border:1px solid rgba(200,168,75,.2);border-radius:10px;padding:6px 12px;margin-top:10px;line-height:1.7;"></div>
+          <div class="fc-tags" id="fcTags"></div>
+        </div>
+        <div class="fc-tap">← タップして表に戻る</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fc-nav">
+    <button class="btn" onclick="fcMove(-1)">← 前へ</button>
+    <button class="btn primary" onclick="fcMove(1)">次へ →</button>
+  </div>
+  <div class="fc-mark-row">
+    <button class="btn red-line" onclick="markCard(false)">✗ まだ</button>
+    <button class="btn green" onclick="markCard(true)">✓ 覚えた</button>
+  </div>
+</div>
+
+<div class="scr" id="scr-quiz">
+  <div class="qz-bar" id="qzBar"></div>
+  <div class="qz-q">
+    <div class="qz-type" id="qzType"></div>
+    <div class="qz-main" id="qzMain"></div>
+    <div class="qz-sub" id="qzSub"></div>
+  </div>
+  <div class="qz-choices" id="qzChoices"></div>
+  <div class="qz-exp" id="qzExp"><div class="qz-exp-ttl">📖 解説</div><div id="qzExpText"></div></div>
+  <button class="btn primary" id="qzNext" onclick="nextQ()" style="width:100%;display:none;">次の問題 →</button>
+  <div class="qz-result" id="qzResult" style="display:none;">
+    <div class="qz-result-n" id="qzResultN"></div>
+    <div class="qz-result-l" id="qzResultL"></div>
+    <button class="btn primary" onclick="goQuiz()" style="margin-bottom:8px;">もう一度</button>
+    <button class="btn" onclick="showScr('home')">ホームへ</button>
+  </div>
+</div>
+
+<div class="scr" id="scr-list">
+  <input class="list-search" id="listSearch" placeholder="ツボ名・WHO番号で検索…" oninput="renderList()">
+  <div class="meridian-scroll" id="listMeridianFilter"></div>
+  <div id="listBody"></div>
+</div>
+
+<!-- ─── BOTTOM TABS ─── -->
+<div class="tabs">
+  <button class="tab on" id="tab-home" onclick="showScr('home')">
+    <span class="ti">🏠</span>ホーム
+  </button>
+  <button class="tab" id="tab-flash" onclick="goFlash()">
+    <span class="ti">🃏</span>カード
+  </button>
+  <button class="tab" id="tab-quiz" onclick="goQuiz()">
+    <span class="ti">❓</span>クイズ
+  </button>
+  <button class="tab" id="tab-list" onclick="goList()">
+    <span class="ti">📋</span>一覧
+  </button>
+</div>
+
+<!-- ─── DETAIL SHEET ─── -->
+<div class="sheet-overlay" id="sheetOverlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sh-who" id="shWho"></div>
+  <div class="sh-name" id="shName"></div>
+  <div class="sh-roman" id="shRoman"></div>
+  <div class="sh-meridian" id="shMeridian"></div>
+  <div class="sh-sec">ツボの場所</div>
+  <div class="sh-loc" id="shLoc"></div>
+  <div class="sh-sec">効果・主治</div>
+  <div class="sh-tags" id="shTags"></div>
+  <button class="sh-learn-btn" id="shLearnBtn" onclick="toggleLearnedSheet()">✓ 習得済みにする</button>
+</div>
+
+<script>
+// ────────────────────────────────────────────
+// DATA (inline from tsubo_data.js)
+// ────────────────────────────────────────────
+// ============================================================
+// 全経穴データ (14経脈 全361穴 + 主要奇穴)
+// WHO標準経穴位置基準
+// ============================================================
+const MERIDIANS = [
+  {
+    key:'LU', name:'手の太陰肺経', nameEn:'Lung Meridian',
+    color:'#5b9bd5', total:11,
+    tsubo:[
+      {no:1,  who:'LU1',  name:'中府',   nameEn:'Zhongfu',   location:'鎖骨下窩外側、前正中線から6寸、第1肋間隙の高さ。',   effects:['せき','ぜんそく','胸痛','肺の疾患']},
+      {no:2,  who:'LU2',  name:'雲門',   nameEn:'Yunmen',    location:'鎖骨下窩、烏口突起内縁、前正中線から6寸。',   effects:['せき','肩こり','胸痛']},
+      {no:3,  who:'LU3',  name:'天府',   nameEn:'Tianfu',    location:'腋窩横紋前端から下方3寸、上腕二頭筋橈側縁。', effects:['せき','ぜんそく','鼻血','上腕痛']},
+      {no:4,  who:'LU4',  name:'侠白',   nameEn:'Xiabai',    location:'腋窩横紋前端から下方4寸、上腕二頭筋橈側縁。', effects:['せき','上腕痛','動悸']},
+      {no:5,  who:'LU5',  name:'尺沢',   nameEn:'Chize',     location:'肘窩横紋上、上腕二頭筋腱の橈側。合穴。',       effects:['せき','ぜんそく','肘の痛み','急性扁桃炎']},
+      {no:6,  who:'LU6',  name:'孔最',   nameEn:'Kongzui',   location:'尺沢と太淵を結ぶ線上、尺沢から7寸。郄穴。',   effects:['せき','喀血','肺の急性症状','痔']},
+      {no:7,  who:'LU7',  name:'列欠',   nameEn:'Lieque',    location:'橈骨茎状突起上方1.5寸。絡穴。八脈交会穴（任脈）。', effects:['鼻詰まり','頭痛','せき','手首痛']},
+      {no:8,  who:'LU8',  name:'経渠',   nameEn:'Jingqu',    location:'手首橈側、橈骨茎状突起と橈骨動脈の間、横紋上1寸。経穴。', effects:['せき','胸痛','手首痛']},
+      {no:9,  who:'LU9',  name:'太淵',   nameEn:'Taiyuan',   location:'手首橈側横紋上、橈骨動脈の橈側陥凹部。原穴・兪穴。', effects:['せき','気虚','脈の異常','手首痛']},
+      {no:10, who:'LU10', name:'魚際',   nameEn:'Yuji',      location:'第1中手骨中点の橈側、赤白肉際。榮穴。',       effects:['喉の痛み','せき','発熱','親指痛']},
+      {no:11, who:'LU11', name:'少商',   nameEn:'Shaoshang', location:'親指橈側爪甲角から0.1寸。井穴。',             effects:['喉の痛み','発熱','意識障害','せき']},
+    ]
+  },
+  {
+    key:'LI', name:'手の陽明大腸経', nameEn:'Large Intestine Meridian',
+    color:'#ff8c00', total:20,
+    tsubo:[
+      {no:1,  who:'LI1',  name:'商陽',   nameEn:'Shangyang',  location:'人さし指橈側爪甲角から0.1寸。井穴。',           effects:['歯痛','喉の痛み','発熱','意識障害']},
+      {no:2,  who:'LI2',  name:'二間',   nameEn:'Erjian',     location:'人さし指橈側、第2中手指節関節遠位橈側陥凹部。榮穴。', effects:['歯痛','鼻血','喉の痛み','目の充血']},
+      {no:3,  who:'LI3',  name:'三間',   nameEn:'Sanjian',    location:'手背、第2中手指節関節近位橈側陥凹部。兪穴。',  effects:['歯痛','目の痛み','下痢','腹痛']},
+      {no:4,  who:'LI4',  name:'合谷',   nameEn:'Hegu',       location:'手背、第2中手骨中点の橈側縁。原穴。',           effects:['頭痛','歯痛','鼻詰まり','肩こり','便秘','発熱']},
+      {no:5,  who:'LI5',  name:'陽渓',   nameEn:'Yangxi',     location:'手首背側橈側、解剖学的嗅ぎタバコ窩。経穴。',   effects:['頭痛','歯痛','耳鳴り','手首痛']},
+      {no:6,  who:'LI6',  name:'偏歴',   nameEn:'Pianli',     location:'陽渓と曲池を結ぶ線上、陽渓から3寸。絡穴。',    effects:['耳鳴り','鼻血','顔面浮腫','手腕痛']},
+      {no:7,  who:'LI7',  name:'温溜',   nameEn:'Wenliu',     location:'陽渓と曲池を結ぶ線上、陽渓から5寸。郄穴。',    effects:['腹痛','頭痛','顔面腫脹','口内炎']},
+      {no:8,  who:'LI8',  name:'下廉',   nameEn:'Xialian',    location:'陽渓と曲池を結ぶ線上、曲池から4寸。',           effects:['頭痛','眩暈','腹痛','前腕痛']},
+      {no:9,  who:'LI9',  name:'上廉',   nameEn:'Shanglian',  location:'陽渓と曲池を結ぶ線上、曲池から3寸。',           effects:['頭痛','腹痛','腕の麻痺','腸鳴']},
+      {no:10, who:'LI10', name:'手三里', nameEn:'Shousanli',  location:'陽渓と曲池を結ぶ線上、曲池から2寸。',           effects:['肩こり','上腕痛','腹痛','下痢']},
+      {no:11, who:'LI11', name:'曲池',   nameEn:'Quchi',      location:'肘を曲げたとき、肘横紋橈側端と上腕骨外側上顆の中点。合穴。', effects:['発熱','高血圧','皮膚疾患','肘の痛み','肩こり']},
+      {no:12, who:'LI12', name:'肘髎',   nameEn:'Zhouliao',   location:'上腕骨外側上顆上縁から上方1寸。',               effects:['肘の痛み','上腕麻痺']},
+      {no:13, who:'LI13', name:'手五里', nameEn:'Shouwuli',   location:'曲池と肩髃を結ぶ線上、曲池から3寸。',           effects:['上腕痛','リンパ節炎']},
+      {no:14, who:'LI14', name:'臂臑',   nameEn:'Binao',      location:'曲池と肩髃を結ぶ線上、曲池から7寸。',           effects:['肩・上腕痛','目の疾患','頸部リンパ節炎']},
+      {no:15, who:'LI15', name:'肩髃',   nameEn:'Jianyu',     location:'肩峰前下縁、三角筋上部、上腕を外転させると2つの陥凹部の前方の凹み。', effects:['肩の痛み','上腕麻痺','蕁麻疹']},
+      {no:16, who:'LI16', name:'巨骨',   nameEn:'Jugu',       location:'鎖骨肩峰端と肩甲棘の間の陥凹部。',             effects:['肩の痛み','上肢麻痺']},
+      {no:17, who:'LI17', name:'天鼎',   nameEn:'Tianding',   location:'前斜角筋後縁、扶突から1寸下方。',               effects:['咽頭痛','嚥下困難','頸部リンパ節炎']},
+      {no:18, who:'LI18', name:'扶突',   nameEn:'Futu',       location:'前斜角筋後縁、喉頭隆起と同高、胸鎖乳突筋前後縁間。', effects:['咳嗽','咽頭痛','甲状腺疾患']},
+      {no:19, who:'LI19', name:'口禾髎', nameEn:'Heliao',     location:'鼻孔外縁下、水溝と同高。',                     effects:['鼻詰まり','鼻血','口喎']},
+      {no:20, who:'LI20', name:'迎香',   nameEn:'Yingxiang',  location:'鼻翼外縁中点の外方、鼻唇溝中。',               effects:['鼻詰まり','鼻水','嗅覚低下','アレルギー性鼻炎']},
+    ]
+  },
+  {
+    key:'ST', name:'足の陽明胃経', nameEn:'Stomach Meridian',
+    color:'#f7dc6f', total:45,
+    tsubo:[
+      {no:1,  who:'ST1',  name:'承泣',   nameEn:'Chengqi',   location:'眼球と下眼瞼の間、瞳孔線上。',                 effects:['目の疾患','涙目','顔面神経麻痺']},
+      {no:2,  who:'ST2',  name:'四白',   nameEn:'Sibai',     location:'眼窩下孔（眼窩下縁から1寸下）。',               effects:['目の疾患','顔面神経痛','頭痛']},
+      {no:3,  who:'ST3',  name:'巨髎',   nameEn:'Juliao',    location:'瞳孔線上、鼻翼下縁と同高。',                   effects:['顔面神経麻痺','歯痛','眼疾患']},
+      {no:4,  who:'ST4',  name:'地倉',   nameEn:'Dicang',    location:'口角外方0.4寸。',                               effects:['顔面神経麻痺','流涎','歯痛']},
+      {no:5,  who:'ST5',  name:'大迎',   nameEn:'Daying',    location:'下顎角前方1.3寸、咬筋付着部前縁陥凹。',       effects:['顔面神経麻痺','歯痛','頬の腫れ']},
+      {no:6,  who:'ST6',  name:'頬車',   nameEn:'Jiache',    location:'下顎角前上方、咬筋隆起部。',                   effects:['歯痛','顔面神経麻痺','頬の腫れ','口が開かない']},
+      {no:7,  who:'ST7',  name:'下関',   nameEn:'Xiaguan',   location:'頬骨弓下縁、下顎切痕。口を閉じると陥凹。',     effects:['顎関節症','歯痛','耳鳴り','顔面神経麻痺']},
+      {no:8,  who:'ST8',  name:'頭維',   nameEn:'Touwei',    location:'前髪際から0.5寸上、神庭から4.5寸外方。',       effects:['頭痛','眩暈','目の疾患']},
+      {no:9,  who:'ST9',  name:'人迎',   nameEn:'Renying',   location:'喉頭隆起横、胸鎖乳突筋前縁、総頸動脈上。',     effects:['高血圧','咽頭痛','甲状腺疾患']},
+      {no:10, who:'ST10', name:'水突',   nameEn:'Shuitu',    location:'胸鎖乳突筋前縁、人迎と気舎の中間。',           effects:['咳嗽','咽頭痛']},
+      {no:11, who:'ST11', name:'気舎',   nameEn:'Qishe',     location:'鎖骨上縁、胸鎖乳突筋胸骨頭と鎖骨頭の間。',   effects:['咽頭痛','頸部リンパ節炎','嚥下困難']},
+      {no:12, who:'ST12', name:'欠盆',   nameEn:'Quepen',    location:'鎖骨中点上縁、前正中線から4寸。',               effects:['咳嗽','咽頭痛','肩こり']},
+      {no:13, who:'ST13', name:'気戸',   nameEn:'Qihu',      location:'鎖骨下縁、前正中線から4寸。',                   effects:['咳嗽','胸痛']},
+      {no:14, who:'ST14', name:'庫房',   nameEn:'Kufang',    location:'第1肋間、前正中線から4寸。',                   effects:['咳嗽','胸満']},
+      {no:15, who:'ST15', name:'屋翳',   nameEn:'Wuyi',      location:'第2肋間、前正中線から4寸。',                   effects:['咳嗽','乳腺炎','胸痛']},
+      {no:16, who:'ST16', name:'膺窓',   nameEn:'Yingchuang',location:'第3肋間、前正中線から4寸。',                   effects:['咳嗽','乳腺炎']},
+      {no:17, who:'ST17', name:'乳中',   nameEn:'Ruzhong',   location:'乳頭中央。（治療に使わない）',                 effects:['（位置標識のみ）']},
+      {no:18, who:'ST18', name:'乳根',   nameEn:'Rugen',      location:'第5肋間、前正中線から4寸。',                   effects:['乳腺炎','乳汁不足','咳嗽']},
+      {no:19, who:'ST19', name:'不容',   nameEn:'Burong',     location:'臍上6寸、前正中線から2寸。',                   effects:['胃痛','嘔吐','腹満']},
+      {no:20, who:'ST20', name:'承満',   nameEn:'Chengman',   location:'臍上5寸、前正中線から2寸。',                   effects:['胃痛','嘔吐','食欲不振']},
+      {no:21, who:'ST21', name:'梁門',   nameEn:'Liangmen',   location:'臍上4寸、前正中線から2寸。',                   effects:['胃痛','嘔吐','下痢','食欲不振']},
+      {no:22, who:'ST22', name:'関門',   nameEn:'Guanmen',    location:'臍上3寸、前正中線から2寸。',                   effects:['腹痛','腹満','下痢']},
+      {no:23, who:'ST23', name:'太乙',   nameEn:'Taiyi',      location:'臍上2寸、前正中線から2寸。',                   effects:['胃痛','精神疾患','癲癇']},
+      {no:24, who:'ST24', name:'滑肉門', nameEn:'Huaroumen',  location:'臍上1寸、前正中線から2寸。',                   effects:['胃痛','嘔吐','精神疾患']},
+      {no:25, who:'ST25', name:'天枢',   nameEn:'Tianshu',    location:'臍中央から2寸外方。大腸募穴。',                effects:['便秘','下痢','腹痛','月経不順']},
+      {no:26, who:'ST26', name:'外陵',   nameEn:'Wailing',    location:'臍下1寸、前正中線から2寸。',                   effects:['腹痛','月経痛']},
+      {no:27, who:'ST27', name:'大巨',   nameEn:'Daju',       location:'臍下2寸、前正中線から2寸。',                   effects:['腹満','便秘','泌尿器疾患']},
+      {no:28, who:'ST28', name:'水道',   nameEn:'Shuidao',    location:'臍下3寸、前正中線から2寸。',                   effects:['浮腫','便秘','泌尿器疾患','月経不順']},
+      {no:29, who:'ST29', name:'帰来',   nameEn:'Guilai',     location:'臍下4寸、前正中線から2寸。',                   effects:['月経不順','月経痛','性器疾患','冷え']},
+      {no:30, who:'ST30', name:'気衝',   nameEn:'Qichong',    location:'恥骨結合上縁、前正中線から2寸。',               effects:['月経不順','性器疾患','下肢痛']},
+      {no:31, who:'ST31', name:'髀関',   nameEn:'Biguan',     location:'腸骨前上棘と膝蓋骨外縁の連線上、大転子高さと鼠径溝横紋の交点。', effects:['下肢麻痺','腰大腿部痛']},
+      {no:32, who:'ST32', name:'伏兎',   nameEn:'Futu',       location:'膝蓋骨外縁上方6寸、大腿直筋上。',              effects:['下肢麻痺','腰・大腿部痛']},
+      {no:33, who:'ST33', name:'陰市',   nameEn:'Yinshi',     location:'膝蓋骨外縁上方3寸、大腿直筋上。',              effects:['膝冷え','下肢麻痺','腰膝痛']},
+      {no:34, who:'ST34', name:'梁丘',   nameEn:'Liangqiu',   location:'膝蓋骨外縁上方2寸。郄穴。',                   effects:['急性胃痛','膝関節痛','乳腺炎']},
+      {no:35, who:'ST35', name:'犢鼻',   nameEn:'Dubi',       location:'膝蓋骨下縁、膝蓋靱帯外側陥凹。',              effects:['膝関節痛','膝冷え']},
+      {no:36, who:'ST36', name:'足三里', nameEn:'Zusanli',    location:'犢鼻から下方3寸、脛骨前縁から1横指外方。合穴。', effects:['胃腸疾患','疲労','免疫力向上','下肢麻痺']},
+      {no:37, who:'ST37', name:'上巨虚', nameEn:'Shangjuxu',  location:'足三里から下方3寸。大腸下合穴。',              effects:['下痢','便秘','大腸疾患','下肢麻痺']},
+      {no:38, who:'ST38', name:'条口',   nameEn:'Tiaokou',    location:'足三里から下方5寸、犢鼻と解渓の中間。',        effects:['五十肩','膝関節痛','下肢麻痺']},
+      {no:39, who:'ST39', name:'下巨虚', nameEn:'Xiajuxu',    location:'足三里から下方6寸。小腸下合穴。',              effects:['下痢','腹痛','小腸疾患','下肢麻痺']},
+      {no:40, who:'ST40', name:'豊隆',   nameEn:'Fenglong',   location:'犢鼻と解渓の中間、脛骨前縁から2横指外方。絡穴。', effects:['痰湿','頭痛','眩暈','せき','浮腫']},
+      {no:41, who:'ST41', name:'解渓',   nameEn:'Jiexi',      location:'足関節前面横紋中、長母趾伸筋腱と長趾伸筋腱の間。経穴。', effects:['頭痛','眩暈','腹満','足関節痛']},
+      {no:42, who:'ST42', name:'衝陽',   nameEn:'Chongyang',  location:'足背最高点、第2第3中足骨と楔状骨の関節部。原穴。', effects:['顔面神経麻痺','歯痛','足背痛']},
+      {no:43, who:'ST43', name:'陥谷',   nameEn:'Xiangu',     location:'足背、第2第3中足骨底接合部の遠位陥凹部。兪穴。', effects:['浮腫','腹痛','熱病']},
+      {no:44, who:'ST44', name:'内庭',   nameEn:'Neiting',    location:'第2第3趾の間、水かきの後縁。榮穴。',           effects:['歯痛','頭痛','咽頭痛','腹痛','下痢']},
+      {no:45, who:'ST45', name:'厲兌',   nameEn:'Lidui',      location:'第2趾外側爪甲角から0.1寸。井穴。',             effects:['顔面神経麻痺','鼻血','不眠','熱病']},
+    ]
+  },
+  {
+    key:'SP', name:'足の太陰脾経', nameEn:'Spleen Meridian',
+    color:'#f39c12', total:21,
+    tsubo:[
+      {no:1,  who:'SP1',  name:'隠白',   nameEn:'Yinbai',    location:'母趾内側爪甲角から0.1寸。井穴。',              effects:['不正出血','月経過多','腹満','精神疾患']},
+      {no:2,  who:'SP2',  name:'大都',   nameEn:'Dadu',      location:'母趾内側、第1中足趾節関節遠位陥凹部。榮穴。', effects:['腹満','胃痛','便秘','熱病']},
+      {no:3,  who:'SP3',  name:'太白',   nameEn:'Taibai',    location:'第1中足骨小頭後下方陥凹部、赤白肉際。原穴・兪穴。', effects:['胃痛','腹満','下痢','倦怠感']},
+      {no:4,  who:'SP4',  name:'公孫',   nameEn:'Gongsun',   location:'第1中足骨底部前下方。絡穴。八脈交会穴（衝脈）。', effects:['胃痛','嘔吐','下痢','月経不順']},
+      {no:5,  who:'SP5',  name:'商丘',   nameEn:'Shangqiu',  location:'内果前下方陥凹部。経穴。',                     effects:['腹満','下痢','足関節痛']},
+      {no:6,  who:'SP6',  name:'三陰交', nameEn:'Sanyinjiao',location:'内果尖から上方3寸、脛骨内縁後際。',            effects:['月経不順','冷え','不眠','むくみ','消化器疾患']},
+      {no:7,  who:'SP7',  name:'漏谷',   nameEn:'Lougu',     location:'内果尖から上方6寸、脛骨内縁後際。',            effects:['腹満','下痢','足・膝の冷え']},
+      {no:8,  who:'SP8',  name:'地機',   nameEn:'Diji',      location:'陰陵泉から下方3寸。郄穴。',                   effects:['月経痛','腹痛','浮腫','精子減少']},
+      {no:9,  who:'SP9',  name:'陰陵泉', nameEn:'Yinlingquan',location:'脛骨内側顆下縁陥凹部。合穴。',               effects:['腹満','浮腫','排尿困難','膝痛']},
+      {no:10, who:'SP10', name:'血海',   nameEn:'Xuehai',    location:'膝蓋骨内上縁から上方2寸、大腿内側広筋隆起部。', effects:['月経不順','皮膚疾患','血行不良']},
+      {no:11, who:'SP11', name:'箕門',   nameEn:'Jimen',     location:'血海と衝門を結ぶ線上、血海から6寸。',          effects:['排尿困難','鼠径部痛']},
+      {no:12, who:'SP12', name:'衝門',   nameEn:'Chongmen',  location:'鼠径溝横紋外端、大腿動脈の外方。',            effects:['腹痛','月経不順','尿閉']},
+      {no:13, who:'SP13', name:'府舎',   nameEn:'Fushe',     location:'衝門から上方0.7寸、前正中線から4寸。',        effects:['腹痛','鼠径ヘルニア']},
+      {no:14, who:'SP14', name:'腹結',   nameEn:'Fujie',     location:'大横から下方1.3寸、前正中線から4寸。',        effects:['腹痛','下痢','便秘']},
+      {no:15, who:'SP15', name:'大横',   nameEn:'Daheng',    location:'臍中央と同高、前正中線から4寸。',             effects:['便秘','下痢','腹痛']},
+      {no:16, who:'SP16', name:'腹哀',   nameEn:'Fuai',      location:'臍上3寸、前正中線から4寸。',                  effects:['消化不良','腹痛']},
+      {no:17, who:'SP17', name:'食竇',   nameEn:'Shidou',    location:'第5肋間、前正中線から6寸。',                  effects:['胸脇痛','腹満']},
+      {no:18, who:'SP18', name:'天渓',   nameEn:'Tianxi',    location:'第4肋間、前正中線から6寸。',                  effects:['胸脇痛','乳腺炎','乳汁不足']},
+      {no:19, who:'SP19', name:'胸郷',   nameEn:'Xiongxiang',location:'第3肋間、前正中線から6寸。',                  effects:['胸脇痛']},
+      {no:20, who:'SP20', name:'周栄',   nameEn:'Zhourong',  location:'第2肋間、前正中線から6寸。',                  effects:['胸脇痛','せき']},
+      {no:21, who:'SP21', name:'大包',   nameEn:'Dabao',     location:'中腋窩線上、第6肋間。絡穴（大絡）。',         effects:['全身の痛み','胸脇痛','気力低下']},
+    ]
+  },
+  {
+    key:'HT', name:'手の少陰心経', nameEn:'Heart Meridian',
+    color:'#e74c3c', total:9,
+    tsubo:[
+      {no:1, who:'HT1', name:'極泉',  nameEn:'Jiquan',   location:'腋窩中央、腋窩動脈上。',                         effects:['胸痛','動悸','上肢麻痺','腋臭']},
+      {no:2, who:'HT2', name:'青霊',  nameEn:'Qingling', location:'少海と極泉を結ぶ線上、少海から3寸。',            effects:['上腕内側痛','肩こり']},
+      {no:3, who:'HT3', name:'少海',  nameEn:'Shaohai',  location:'肘横紋尺側端と上腕骨内側上顆の中点。合穴。',    effects:['肘の痛み','頭痛','精神疾患','リンパ節炎']},
+      {no:4, who:'HT4', name:'霊道',  nameEn:'Lingdao',  location:'神門から上方1.5寸、尺側手根屈筋腱の橈側。経穴。', effects:['心痛','言語障害','手腕痛']},
+      {no:5, who:'HT5', name:'通里',  nameEn:'Tongli',   location:'神門から上方1寸、尺側手根屈筋腱の橈側。絡穴。', effects:['動悸','言語障害','手首痛']},
+      {no:6, who:'HT6', name:'陰郵',  nameEn:'Yinxi',    location:'神門から上方0.5寸、尺側手根屈筋腱の橈側。郄穴。', effects:['心痛','盗汗','吐血']},
+      {no:7, who:'HT7', name:'神門',  nameEn:'Shenmen',  location:'手首尺側横紋上、尺側手根屈筋腱の橈側陥凹部。原穴・兪穴。', effects:['不眠','動悸','健忘','精神疾患']},
+      {no:8, who:'HT8', name:'少府',  nameEn:'Shaofu',   location:'第4第5中手骨の間、手を握ると薬指先端が当たる位置。榮穴。', effects:['心痛','陰部掻痒','排尿障害']},
+      {no:9, who:'HT9', name:'少衝',  nameEn:'Shaochong',location:'小指橈側爪甲角から0.1寸。井穴。',              effects:['心痛','意識障害','熱病','精神疾患']},
+    ]
+  },
+  {
+    key:'SI', name:'手の太陽小腸経', nameEn:'Small Intestine Meridian',
+    color:'#e67e22', total:19,
+    tsubo:[
+      {no:1,  who:'SI1',  name:'少沢',   nameEn:'Shaoze',    location:'小指尺側爪甲角から0.1寸。井穴。',             effects:['頭痛','喉の痛み','乳汁不足','意識障害']},
+      {no:2,  who:'SI2',  name:'前谷',   nameEn:'Qiangu',    location:'小指尺側、第5中手指節関節遠位陥凹部。榮穴。', effects:['頭痛','耳鳴り','喉の痛み','手指麻痺']},
+      {no:3,  who:'SI3',  name:'後渓',   nameEn:'Houxi',     location:'第5中手指節関節近位尺側陥凹部。兪穴。八脈交会穴（督脈）。', effects:['頸・腰痛','耳鳴り','肩こり','マラリア']},
+      {no:4,  who:'SI4',  name:'腕骨',   nameEn:'Wangu',     location:'第5中手骨底と三角骨の間陥凹部、赤白肉際。原穴。', effects:['頸・手首痛','耳鳴り','黄疸']},
+      {no:5,  who:'SI5',  name:'陽谷',   nameEn:'Yanggu',    location:'手背尺側、尺骨茎状突起と三角骨の間陥凹部。経穴。', effects:['頭痛','耳鳴り','腕・手首痛']},
+      {no:6,  who:'SI6',  name:'養老',   nameEn:'Yanglao',   location:'尺骨茎状突起橈側際陥凹部。郄穴。',            effects:['目の疾患','腰・肩・腕の痛み']},
+      {no:7,  who:'SI7',  name:'支正',   nameEn:'Zhizheng',  location:'陽谷と小海を結ぶ線上、陽谷から5寸。絡穴。',   effects:['頭痛','精神疾患','肘・腕の痛み']},
+      {no:8,  who:'SI8',  name:'小海',   nameEn:'Xiaohai',   location:'肘頭と上腕骨内側上顆の間陥凹部。合穴。',      effects:['肘・頸の痛み','癲癇']},
+      {no:9,  who:'SI9',  name:'肩貞',   nameEn:'Jianzhen',  location:'腋窩後横紋上方1寸。',                         effects:['肩の痛み','上腕麻痺','耳鳴り']},
+      {no:10, who:'SI10', name:'臑兪',   nameEn:'Naoshu',    location:'腋窩後横紋上縁から直上、肩甲棘下縁。',        effects:['肩・上腕痛']},
+      {no:11, who:'SI11', name:'天宗',   nameEn:'Tianzong',  location:'肩甲棘中点と肩甲骨下角の中点陥凹部（肩甲棘中点から下1/3）。', effects:['肩甲骨痛','乳腺炎','肘の痛み']},
+      {no:12, who:'SI12', name:'秉風',   nameEn:'Bingfeng',  location:'肩甲棘中点上方、天宗の直上陥凹部。',          effects:['肩甲部痛','上肢麻痺']},
+      {no:13, who:'SI13', name:'曲垣',   nameEn:'Quyuan',    location:'肩甲棘内端上縁陥凹部。',                      effects:['肩甲部痛']},
+      {no:14, who:'SI14', name:'肩外兪', nameEn:'Jianwaishu',location:'第1胸椎棘突起下縁と同高、後正中線から3寸。', effects:['肩甲部痛','頸のこり']},
+      {no:15, who:'SI15', name:'肩中兪', nameEn:'Jianzhongshu',location:'第7頸椎棘突起下縁と同高、後正中線から2寸。', effects:['せき','肩甲部痛','目の疾患']},
+      {no:16, who:'SI16', name:'天窓',   nameEn:'Tianchuang', location:'胸鎖乳突筋後縁、喉頭隆起と同高。',            effects:['耳鳴り','頸部痛','咽頭痛']},
+      {no:17, who:'SI17', name:'天容',   nameEn:'Tianrong',   location:'下顎角後方、胸鎖乳突筋前縁陥凹部。',          effects:['耳鳴り','頸部リンパ節炎','咽頭痛']},
+      {no:18, who:'SI18', name:'顴髎',   nameEn:'Quanliao',   location:'外眼角直下、頬骨下縁陥凹部。',               effects:['顔面神経麻痺','歯痛','三叉神経痛']},
+      {no:19, who:'SI19', name:'聴宮',   nameEn:'Tinggong',   location:'耳珠前縁中点と顎関節の間、口を開けると陥凹。', effects:['耳鳴り','難聴','顎関節症']},
+    ]
+  },
+  {
+    key:'BL', name:'足の太陽膀胱経', nameEn:'Bladder Meridian',
+    color:'#3498db', total:67,
+    tsubo:[
+      {no:1,  who:'BL1',  name:'睛明',   nameEn:'Jingming',  location:'内眼角内上方0.1寸。',                         effects:['目の疾患','目の充血','夜盲症']},
+      {no:2,  who:'BL2',  name:'攅竹',   nameEn:'Cuanzhu',   location:'眉頭陥凹部、眼窩切痕。',                      effects:['頭痛','眉間痛','眼疾患','顔面麻痺']},
+      {no:3,  who:'BL3',  name:'眉衝',   nameEn:'Meichong',  location:'攅竹直上、前髪際上方0.5寸。',                 effects:['頭痛','鼻詰まり','癲癇']},
+      {no:4,  who:'BL4',  name:'曲差',   nameEn:'Quchai',    location:'前髪際上方0.5寸、神庭から1.5寸外方。',        effects:['頭痛','鼻詰まり','目の疾患']},
+      {no:5,  who:'BL5',  name:'五処',   nameEn:'Wuchu',     location:'前髪際上方1寸、神庭から1.5寸外方。',          effects:['頭痛','眩暈','癲癇']},
+      {no:6,  who:'BL6',  name:'承光',   nameEn:'Chenguang', location:'前髪際上方2.5寸、神庭から1.5寸外方。',        effects:['頭痛','眩暈','目の疾患']},
+      {no:7,  who:'BL7',  name:'通天',   nameEn:'Tongtian',  location:'前髪際上方4寸、神庭から1.5寸外方。',          effects:['頭痛','鼻詰まり','鼻血']},
+      {no:8,  who:'BL8',  name:'絡却',   nameEn:'Luoque',    location:'前髪際上方5.5寸、神庭から1.5寸外方。',        effects:['眩暈','耳鳴り','精神疾患']},
+      {no:9,  who:'BL9',  name:'玉枕',   nameEn:'Yuzhen',    location:'外後頭隆起上縁から上方2.5寸、後正中線から1.3寸外方。', effects:['頭痛','目の疾患','鼻詰まり']},
+      {no:10, who:'BL10', name:'天柱',   nameEn:'Tianzhu',   location:'後髪際上方0.5寸、僧帽筋外縁陥凹部、後正中線から1.3寸。', effects:['頭痛','頸こり','肩こり','鼻詰まり']},
+      {no:11, who:'BL11', name:'大杼',   nameEn:'Dazhu',     location:'第1胸椎棘突起下縁と同高、後正中線から1.5寸。骨会穴。', effects:['せき','発熱','頸・肩こり','骨疾患']},
+      {no:12, who:'BL12', name:'風門',   nameEin:'Fengmen',  location:'第2胸椎棘突起下縁と同高、後正中線から1.5寸。', effects:['かぜ予防','せき','頭痛','発熱']},
+      {no:13, who:'BL13', name:'肺兪',   nameEn:'Feishu',    location:'第3胸椎棘突起下縁と同高、後正中線から1.5寸。肺の背兪穴。', effects:['せき','ぜんそく','肺疾患','皮膚疾患']},
+      {no:14, who:'BL14', name:'厥陰兪', nameEn:'Jueyinshu', location:'第4胸椎棘突起下縁と同高、後正中線から1.5寸。心包の背兪穴。', effects:['心痛','動悸','嘔吐']},
+      {no:15, who:'BL15', name:'心兪',   nameEn:'Xinshu',    location:'第5胸椎棘突起下縁と同高、後正中線から1.5寸。心の背兪穴。', effects:['不眠','動悸','健忘','精神疾患']},
+      {no:16, who:'BL16', name:'督兪',   nameEn:'Dushu',     location:'第6胸椎棘突起下縁と同高、後正中線から1.5寸。', effects:['心痛','腹痛','腸鳴']},
+      {no:17, who:'BL17', name:'膈兪',   nameEn:'Geshu',     location:'第7胸椎棘突起下縁と同高、後正中線から1.5寸。血会穴。', effects:['嘔吐','貧血','出血疾患','皮膚疾患']},
+      {no:18, who:'BL18', name:'肝兪',   nameEn:'Ganshu',    location:'第9胸椎棘突起下縁と同高、後正中線から1.5寸。肝の背兪穴。', effects:['目の疾患','精神疾患','月経不順','肝疾患']},
+      {no:19, who:'BL19', name:'胆兪',   nameEn:'Danshu',    location:'第10胸椎棘突起下縁と同高、後正中線から1.5寸。胆の背兪穴。', effects:['黄疸','胆嚢疾患','口苦','肋間神経痛']},
+      {no:20, who:'BL20', name:'脾兪',   nameEn:'Pishu',     location:'第11胸椎棘突起下縁と同高、後正中線から1.5寸。脾の背兪穴。', effects:['消化器疾患','倦怠感','浮腫','出血']},
+      {no:21, who:'BL21', name:'胃兪',   nameEn:'Weishu',    location:'第12胸椎棘突起下縁と同高、後正中線から1.5寸。胃の背兪穴。', effects:['胃痛','消化不良','嘔吐','腹満']},
+      {no:22, who:'BL22', name:'三焦兪', nameEn:'Sanjiaoshu',location:'第1腰椎棘突起下縁と同高、後正中線から1.5寸。三焦の背兪穴。', effects:['浮腫','腹満','腰痛','排尿障害']},
+      {no:23, who:'BL23', name:'腎兪',   nameEn:'Shenshu',   location:'第2腰椎棘突起下縁と同高、後正中線から1.5寸。腎の背兪穴。', effects:['腰痛','耳鳴り','排尿障害','生殖疾患','老化']},
+      {no:24, who:'BL24', name:'気海兪', nameEn:'Qihaishu',  location:'第3腰椎棘突起下縁と同高、後正中線から1.5寸。', effects:['腰痛','月経不順','腹痛']},
+      {no:25, who:'BL25', name:'大腸兪', nameEn:'Dachangshu',location:'第4腰椎棘突起下縁と同高、後正中線から1.5寸。大腸の背兪穴。', effects:['腰痛','便秘','下痢','腹痛']},
+      {no:26, who:'BL26', name:'関元兪', nameEn:'Guanyuanshu',location:'第5腰椎棘突起下縁と同高、後正中線から1.5寸。', effects:['腰痛','下痢','排尿障害']},
+      {no:27, who:'BL27', name:'小腸兪', nameEn:'Xiaochangshu',location:'第1後仙骨孔と同高、後正中線から1.5寸。小腸の背兪穴。', effects:['下痢','腰痛','月経不順']},
+      {no:28, who:'BL28', name:'膀胱兪', nameEn:'Pangguangshu',location:'第2後仙骨孔と同高、後正中線から1.5寸。膀胱の背兪穴。', effects:['排尿障害','腰痛','下痢']},
+      {no:29, who:'BL29', name:'中膂兪', nameEn:'Zhonglushu', location:'第3後仙骨孔と同高、後正中線から1.5寸。',       effects:['腰仙部痛','下痢']},
+      {no:30, who:'BL30', name:'白環兪', nameEn:'Baihuanshu', location:'第4後仙骨孔と同高、後正中線から1.5寸。',       effects:['腰痛','月経不順','白帯下']},
+      {no:31, who:'BL31', name:'上髎',   nameEn:'Shangliao',  location:'第1後仙骨孔。',                               effects:['腰痛','月経不順','排尿障害']},
+      {no:32, who:'BL32', name:'次髎',   nameEn:'Ciliao',     location:'第2後仙骨孔。',                               effects:['腰痛','月経不順','排尿障害']},
+      {no:33, who:'BL33', name:'中髎',   nameEn:'Zhongliao',  location:'第3後仙骨孔。',                               effects:['腰痛','月経不順','排尿障害']},
+      {no:34, who:'BL34', name:'下髎',   nameEn:'Xialiao',    location:'第4後仙骨孔。',                               effects:['腰痛','月経不順','排尿障害']},
+      {no:35, who:'BL35', name:'会陽',   nameEn:'Huiyang',    location:'尾骨尖外方0.5寸。',                           effects:['腹痛','下痢','痔','陰部疾患']},
+      {no:36, who:'BL36', name:'承扶',   nameEn:'Chengfu',    location:'殿部横紋中点。',                              effects:['腰・仙骨・殿部痛','下肢麻痺','痔']},
+      {no:37, who:'BL37', name:'殷門',   nameEn:'Yinmen',     location:'承扶から下方6寸。',                           effects:['腰痛','下肢麻痺','坐骨神経痛']},
+      {no:38, who:'BL38', name:'浮郗',   nameEn:'Fuxi',       location:'委陽から上方1寸、大腿二頭筋腱内縁。',         effects:['膝窩部痛','便秘']},
+      {no:39, who:'BL39', name:'委陽',   nameEn:'Weiyang',    location:'膝窩横紋上、大腿二頭筋腱内縁。三焦の下合穴。', effects:['腰・脊柱痛','排尿障害','下肢麻痺']},
+      {no:40, who:'BL40', name:'委中',   nameEn:'Weizhong',   location:'膝窩横紋中点。合穴。膀胱の下合穴。',          effects:['腰背痛','坐骨神経痛','膝痛','排尿障害']},
+      {no:41, who:'BL41', name:'附分',   nameEn:'Fufen',      location:'第2胸椎棘突起下縁と同高、後正中線から3寸。', effects:['頸・肩こり','上肢麻痺']},
+      {no:42, who:'BL42', name:'魄戸',   nameEn:'Pohu',       location:'第3胸椎棘突起下縁と同高、後正中線から3寸。', effects:['せき','肺疾患','肩甲部痛']},
+      {no:43, who:'BL43', name:'膏肓',   nameEn:'Gaohuang',   location:'第4胸椎棘突起下縁と同高、後正中線から3寸。', effects:['せき','ぜんそく','肺結核','体力虚弱']},
+      {no:44, who:'BL44', name:'神堂',   nameEn:'Shentang',   location:'第5胸椎棘突起下縁と同高、後正中線から3寸。', effects:['心痛','胸苦しさ','不眠']},
+      {no:45, who:'BL45', name:'譩譆',   nameEn:'Yixi',       location:'第6胸椎棘突起下縁と同高、後正中線から3寸。', effects:['せき','発熱','肩背痛']},
+      {no:46, who:'BL46', name:'膈関',   nameEn:'Geguan',     location:'第7胸椎棘突起下縁と同高、後正中線から3寸。', effects:['嘔吐','脊背部痛']},
+      {no:47, who:'BL47', name:'魂門',   nameEn:'Hunmen',     location:'第9胸椎棘突起下縁と同高、後正中線から3寸。', effects:['肝疾患','胸脇痛','嘔吐']},
+      {no:48, who:'BL48', name:'陽綱',   nameEn:'Yanggang',   location:'第10胸椎棘突起下縁と同高、後正中線から3寸。', effects:['胆疾患','腹痛','下痢']},
+      {no:49, who:'BL49', name:'意舎',   nameEn:'Yishe',      location:'第11胸椎棘突起下縁と同高、後正中線から3寸。', effects:['消化器疾患','腹満','下痢']},
+      {no:50, who:'BL50', name:'胃倉',   nameEn:'Weicang',    location:'第12胸椎棘突起下縁と同高、後正中線から3寸。', effects:['胃疾患','腹満','背痛']},
+      {no:51, who:'BL51', name:'肓門',   nameEn:'Huangmen',   location:'第1腰椎棘突起下縁と同高、後正中線から3寸。', effects:['腹痛','便秘','乳腺疾患']},
+      {no:52, who:'BL52', name:'志室',   nameEn:'Zhishi',     location:'第2腰椎棘突起下縁と同高、後正中線から3寸。', effects:['腰痛','排尿障害','生殖疾患']},
+      {no:53, who:'BL53', name:'胞肓',   nameEn:'Baohuang',   location:'第2後仙骨孔と同高、後正中線から3寸。',       effects:['排尿障害','腰・仙骨痛']},
+      {no:54, who:'BL54', name:'秩辺',   nameEn:'Zhibian',    location:'第4後仙骨孔と同高、後正中線から3寸。',       effects:['腰・仙骨痛','下肢麻痺','痔']},
+      {no:55, who:'BL55', name:'合陽',   nameEn:'Heyang',     location:'委中から下方2寸。',                           effects:['腰背痛','下肢麻痺','月経不順']},
+      {no:56, who:'BL56', name:'承筋',   nameEn:'Chengjin',   location:'合陽と承山の中点、腓腹筋筋腹中央。',          effects:['腰背痛','下肢麻痺','痔']},
+      {no:57, who:'BL57', name:'承山',   nameEn:'Chengshan',  location:'腓腹筋両筋腹の間、くぼみの頂点。',            effects:['腰痛','こむら返り','痔']},
+      {no:58, who:'BL58', name:'飛陽',   nameEn:'Feiyang',    location:'崑崙から上方7寸、承山外下方1寸。絡穴。',     effects:['頭痛','腰・下肢の疼痛']},
+      {no:59, who:'BL59', name:'跗陽',   nameEn:'Fuyang',     location:'崑崙から上方3寸。陽蹻脈の郄穴。',            effects:['頭痛','腰・踵の痛み','下肢麻痺']},
+      {no:60, who:'BL60', name:'崑崙',   nameEn:'Kunlun',     location:'外果尖と踵腱の中間陥凹部。経穴。',            effects:['頭痛','頸こり','腰痛','踵痛','難産']},
+      {no:61, who:'BL61', name:'僕参',   nameEn:'Pucan',      location:'外果後下方、崑崙の直下、踵骨外側陥凹部。',   effects:['踵・足首痛','下肢麻痺']},
+      {no:62, who:'BL62', name:'申脈',   nameEn:'Shenmai',    location:'外果尖直下陥凹部。八脈交会穴（陽蹻脈）。',   effects:['頭痛','不眠','癲癇','腰・足首痛']},
+      {no:63, who:'BL63', name:'金門',   nameEn:'Jinmen',     location:'外果前縁直下、立方骨外側陥凹部。郄穴（陽維脈）。', effects:['頭痛','腰痛','癲癇','下肢麻痺']},
+      {no:64, who:'BL64', name:'京骨',   nameEn:'Jinggu',     location:'第5中足骨粗面外下方陥凹部。原穴。',           effects:['頭痛','頸こり','腰痛','癲癇']},
+      {no:65, who:'BL65', name:'束骨',   nameEn:'Shugu',      location:'第5中足趾節関節近位外側陥凹部。兪穴。',       effects:['頭痛','頸こり','腰痛','癲癇']},
+      {no:66, who:'BL66', name:'足通谷', nameEn:'Zutonggu',   location:'第5中足趾節関節遠位外側陥凹部。榮穴。',       effects:['頭痛','鼻血','頸こり']},
+      {no:67, who:'BL67', name:'至陰',   nameEen:'Zhiyin',    location:'第5趾外側爪甲角から0.1寸。井穴。',            effects:['逆子矯正','頭痛','鼻詰まり','難産']},
+    ]
+  },
+  {
+    key:'KI', name:'足の少陰腎経', nameEn:'Kidney Meridian',
+    color:'#8e44ad', total:27,
+    tsubo:[
+      {no:1,  who:'KI1',  name:'湧泉',   nameEn:'Yongquan',  location:'足底、足指を屈曲させたとき最も陥凹する部位、足底前1/3の中央。井穴。', effects:['意識障害','熱病','頭痛','高血圧','不眠']},
+      {no:2,  who:'KI2',  name:'然谷',   nameEn:'Rangu',     location:'舟状骨粗面前下方陥凹部。榮穴。',              effects:['月経不順','排尿障害','のどの痛み','糖尿病']},
+      {no:3,  who:'KI3',  name:'太渓',   nameEn:'Taixi',     location:'内果尖とアキレス腱の中間陥凹部。原穴・兪穴。', effects:['腰痛','耳鳴り','排尿障害','歯痛','老化']},
+      {no:4,  who:'KI4',  name:'大鍾',   nameEn:'Dazhong',   location:'太渓から下後方0.5寸、アキレス腱内縁。絡穴。',  effects:['腰痛','嗄声','踵痛','精神疾患']},
+      {no:5,  who:'KI5',  name:'水泉',   nameEn:'Shuiquan',  location:'太渓から下方1寸、踵骨隆起内上縁。郄穴。',     effects:['月経不順','月経痛','排尿障害']},
+      {no:6,  who:'KI6',  name:'照海',   nameEn:'Zhaohai',   location:'内果尖直下1寸。八脈交会穴（陰蹻脈）。',       effects:['不眠','咽頭痛','月経不順','排尿障害']},
+      {no:7,  who:'KI7',  name:'復溜',   nameEn:'Fuliu',     location:'太渓から上方2寸、アキレス腱前縁。経穴。',     effects:['浮腫','盗汗','腰痛','下肢麻痺']},
+      {no:8,  who:'KI8',  name:'交信',   nameEn:'Jiaoxin',   location:'内果尖から上方2寸、脛骨内縁後際。陰蹻脈の郄穴。', effects:['月経不順','腰痛','便秘']},
+      {no:9,  who:'KI9',  name:'築賓',   nameEn:'Zhubin',    location:'太渓から上方5寸、腓腹筋内側縁。陰維脈の郄穴。', effects:['精神疾患','嘔吐','腓腹筋痙攣']},
+      {no:10, who:'KI10', name:'陰谷',   nameEn:'Yingu',     location:'膝窩横紋内側端、半腱様筋腱と半膜様筋腱の間。合穴。', effects:['生殖疾患','排尿障害','膝・下腿内側痛']},
+      {no:11, who:'KI11', name:'横骨',   nameEn:'Henggu',    location:'臍下5寸、前正中線から0.5寸。',               effects:['排尿障害','生殖疾患','下腹痛']},
+      {no:12, who:'KI12', name:'大赫',   nameEn:'Dahe',      location:'臍下4寸、前正中線から0.5寸。',               effects:['生殖疾患','月経不順','排尿障害']},
+      {no:13, who:'KI13', name:'気穴',   nameEn:'Qixue',     location:'臍下3寸、前正中線から0.5寸。',               effects:['月経不順','腰痛','下痢']},
+      {no:14, who:'KI14', name:'四満',   nameEn:'Siman',     location:'臍下2寸、前正中線から0.5寸。',               effects:['月経不順','浮腫','下腹痛']},
+      {no:15, who:'KI15', name:'中注',   nameEn:'Zhongzhu',  location:'臍下1寸、前正中線から0.5寸。',               effects:['便秘','腰痛','月経不順']},
+      {no:16, who:'KI16', name:'肓兪',   nameEn:'Huangshu',  location:'臍中央と同高、前正中線から0.5寸。',          effects:['腹痛','便秘','嘔吐']},
+      {no:17, who:'KI17', name:'商曲',   nameEn:'Shangqu',   location:'臍上2寸、前正中線から0.5寸。',               effects:['腹痛','便秘','下痢']},
+      {no:18, who:'KI18', name:'石関',   nameEn:'Shiguan',   location:'臍上3寸、前正中線から0.5寸。',               effects:['嘔吐','腹痛','便秘']},
+      {no:19, who:'KI19', name:'陰都',   nameEn:'Yindu',     location:'臍上4寸、前正中線から0.5寸。',               effects:['腹痛','腹鳴','嘔吐']},
+      {no:20, who:'KI20', name:'腹通谷', nameEn:'Futonggu',  location:'臍上5寸、前正中線から0.5寸。',               effects:['腹痛','嘔吐','心痛']},
+      {no:21, who:'KI21', name:'幽門',   nameEn:'Youmen',    location:'臍上6寸、前正中線から0.5寸。',               effects:['消化器疾患','腹痛','嘔吐']},
+      {no:22, who:'KI22', name:'歩廊',   nameEn:'Bulang',    location:'第5肋間、前正中線から2寸。',                 effects:['胸痛','せき','食欲不振']},
+      {no:23, who:'KI23', name:'神封',   nameEn:'Shenfeng',  location:'第4肋間、前正中線から2寸。',                 effects:['胸痛','せき','乳腺炎']},
+      {no:24, who:'KI24', name:'霊墟',   nameEn:'Lingxu',    location:'第3肋間、前正中線から2寸。',                 effects:['胸痛','せき','乳腺炎']},
+      {no:25, who:'KI25', name:'神蔵',   nameEn:'Shencang',  location:'第2肋間、前正中線から2寸。',                 effects:['胸痛','せき','嘔吐']},
+      {no:26, who:'KI26', name:'彧中',   nameEn:'Yuzhong',   location:'第1肋間、前正中線から2寸。',                 effects:['胸痛','せき','食欲不振']},
+      {no:27, who:'KI27', name:'兪府',   nameEn:'Shufu',     location:'鎖骨下縁、前正中線から2寸。',                effects:['せき','ぜんそく','嘔吐','胸痛']},
+    ]
+  },
+  {
+    key:'PC', name:'手の厭陰心包経', nameEn:'Pericardium Meridian',
+    color:'#c0392b', total:9,
+    tsubo:[
+      {no:1, who:'PC1', name:'天池',  nameEn:'Tianchi',  location:'第4肋間、前正中線から5寸（乳頭から1寸外方）。', effects:['胸痛','心悸','乳腺炎']},
+      {no:2, who:'PC2', name:'天泉',  nameEn:'Tianquan', location:'腋窩横紋前端から下方2寸、上腕二頭筋両筋頭の間。', effects:['心痛','胸痛','上腕内側痛']},
+      {no:3, who:'PC3', name:'曲沢',  nameEn:'Quze',     location:'肘窩横紋上、上腕二頭筋腱尺側。合穴。',         effects:['心痛','嘔吐','肘の痛み','熱病']},
+      {no:4, who:'PC4', name:'郄門',  nameEn:'Ximen',    location:'手首横紋から上方5寸、掌長筋腱と橈側手根屈筋腱の間。郄穴。', effects:['急性心痛','吐血','精神疾患']},
+      {no:5, who:'PC5', name:'間使',  nameEn:'Jianshi',  location:'手首横紋から上方3寸、掌長筋腱と橈側手根屈筋腱の間。経穴。', effects:['心痛','動悸','精神疾患','吐きけ']},
+      {no:6, who:'PC6', name:'内関',  nameEn:'Neiguan',  location:'手首横紋から上方2寸、掌長筋腱と橈側手根屈筋腱の間。絡穴。八脈交会穴（陰維脈）。', effects:['吐きけ','動悸','胃痛','ストレス','乗り物酔い']},
+      {no:7, who:'PC7', name:'大陵',  nameEn:'Daling',   location:'手首横紋上、掌長筋腱と橈側手根屈筋腱の間。原穴・兪穴。', effects:['心痛','動悸','精神疾患','腕の痛み']},
+      {no:8, who:'PC8', name:'労宮',  nameEn:'Laogong',  location:'手を軽く握ったとき中指先端が当たる部位（第2・3中手骨間）。榮穴。', effects:['心痛','口内炎','精神疾患','口臭']},
+      {no:9, who:'PC9', name:'中衝',  nameEn:'Zhongchong',location:'中指先端の中央。井穴。',                       effects:['意識障害','心痛','舌強']},
+    ]
+  },
+  {
+    key:'TE', name:'手の少陽三焦経', nameEn:'Triple Energizer Meridian',
+    color:'#16a085', total:23,
+    tsubo:[
+      {no:1,  who:'TE1',  name:'関衝',   nameEn:'Guanchong', location:'薬指尺側爪甲角から0.1寸。井穴。',              effects:['頭痛','耳鳴り','咽頭痛','熱病']},
+      {no:2,  who:'TE2',  name:'液門',   nameEn:'Yemen',     location:'第4第5指間、水かき後縁。榮穴。',               effects:['頭痛','耳鳴り','難聴','マラリア']},
+      {no:3,  who:'TE3',  name:'中渚',   nameEn:'Zhongzhu',  location:'第4第5中手骨底接合部遠位陥凹部。兪穴。',       effects:['頭痛','耳鳴り','難聴','肩・上肢痛']},
+      {no:4,  who:'TE4',  name:'陽池',   nameEn:'Yangchi',   location:'手背横紋上、小指伸筋腱の尺側陥凹部。原穴。',   effects:['手首痛','肩こり','糖尿病','排尿障害']},
+      {no:5,  who:'TE5',  name:'外関',   nameEn:'Waiguan',   location:'手背横紋から上方2寸、橈骨と尺骨の間。絡穴。八脈交会穴（陽維脈）。', effects:['頭痛','耳鳴り','発熱','上肢の疼痛']},
+      {no:6,  who:'TE6',  name:'支溝',   nameEn:'Zhigou',    location:'手背横紋から上方3寸、橈骨と尺骨の間。経穴。',  effects:['便秘','肋間神経痛','耳鳴り']},
+      {no:7,  who:'TE7',  name:'会宗',   nameEn:'Huizong',   location:'手背横紋から上方3寸、尺骨橈側縁。郄穴。',      effects:['耳鳴り','難聴','癲癇','上肢痛']},
+      {no:8,  who:'TE8',  name:'三陽絡', nameEn:'Sanyangluo',location:'手背横紋から上方4寸、橈骨と尺骨の間。',       effects:['耳鳴り','難聴','腕・下歯痛']},
+      {no:9,  who:'TE9',  name:'四瀆',   nameEn:'Sidu',      location:'肘頭から下方5寸、橈骨と尺骨の間。',           effects:['頭痛','耳鳴り','下歯痛','前腕痛']},
+      {no:10, who:'TE10', name:'天井',   nameEn:'Tianjing',  location:'肘頭から上方1寸陥凹部。合穴。',               effects:['肘の痛み','頸・肩こり','リンパ節炎']},
+      {no:11, who:'TE11', name:'清冷淵', nameEn:'Qinglengyuan',location:'肘頭から上方2寸。',                         effects:['頭痛','肩・上腕痛']},
+      {no:12, who:'TE12', name:'消濼',   nameEn:'Xiaoluo',   location:'肘頭と肩髎の中点。',                          effects:['頭痛','頸こり','上腕痛']},
+      {no:13, who:'TE13', name:'臑会',   nameEn:'Naohui',    location:'肩髎から下方3寸、三角筋後縁。',               effects:['甲状腺疾患','上腕痛','肩こり']},
+      {no:14, who:'TE14', name:'肩髎',   nameEn:'Jianliao',  location:'肩峰後縁下方陥凹部。',                        effects:['肩の痛み','上肢麻痺']},
+      {no:15, who:'TE15', name:'天髎',   nameEn:'Tianliao',  location:'肩甲棘上縁中点の上方陥凹部。',               effects:['肩甲部痛','頸こり','上肢麻痺']},
+      {no:16, who:'TE16', name:'天牖',   nameEn:'Tianyou',   location:'乳様突起後下方、胸鎖乳突筋後縁。',            effects:['頭痛','耳鳴り','頸こり']},
+      {no:17, who:'TE17', name:'翳風',   nameEn:'Yifeng',    location:'耳垂後方、下顎骨と乳様突起の間陥凹部。',      effects:['耳鳴り','難聴','顔面神経麻痺']},
+      {no:18, who:'TE18', name:'瘈脈',   nameEn:'Chimai',    location:'乳様突起中央、翳風と角孫を結ぶ弧状線の下1/3。', effects:['耳鳴り','頭痛','小児痙攣']},
+      {no:19, who:'TE19', name:'顱息',   nameEn:'Luxi',      location:'翳風と角孫を結ぶ弧状線の上1/3。',             effects:['頭痛','耳鳴り','小児痙攣']},
+      {no:20, who:'TE20', name:'角孫',   nameEn:'Jiaosun',   location:'耳介を前方に折り曲げたとき耳尖が当たる部位。',  effects:['偏頭痛','耳鳴り','目・歯の疾患']},
+      {no:21, who:'TE21', name:'耳門',   nameEn:'Ermen',     location:'耳珠前上縁切痕前方陥凹部、口を開けると陥凹。', effects:['耳鳴り','難聴','耳痛']},
+      {no:22, who:'TE22', name:'和髎',   nameEn:'Heliao',    location:'鬢髪後縁、耳珠前上方、浅側頭動脈後縁。',       effects:['頭痛','耳鳴り','顎関節症']},
+      {no:23, who:'TE23', name:'糸竹空', nameEn:'Sizhukong', location:'眉の外端陥凹部。',                             effects:['頭痛','目の疾患','顔面神経麻痺']},
+    ]
+  },
+  {
+    key:'GB', name:'足の少陽胆経', nameEn:'Gallbladder Meridian',
+    color:'#27ae60', total:44,
+    tsubo:[
+      {no:1,  who:'GB1',  name:'瞳子髎', nameEn:'Tongziliao',location:'外眼角外方0.5寸。',                           effects:['頭痛','目の疾患','顔面神経麻痺']},
+      {no:2,  who:'GB2',  name:'聴会',   nameEn:'Tinghui',   location:'耳珠前縁切痕前方陥凹部、口を開けると陥凹（顎関節後縁）。', effects:['耳鳴り','難聴','顎関節症']},
+      {no:3,  who:'GB3',  name:'上関',   nameEn:'Shangguan', location:'頬骨弓上縁中点。',                             effects:['偏頭痛','耳鳴り','顎関節症']},
+      {no:4,  who:'GB4',  name:'頷厭',   nameEn:'Hanyan',    location:'頭維と曲鬢を結ぶ弧状線の上1/4。',             effects:['偏頭痛','耳鳴り','眩暈']},
+      {no:5,  who:'GB5',  name:'懸顱',   nameEn:'Xuanlu',    location:'頭維と曲鬢を結ぶ弧状線の中点。',              effects:['偏頭痛','歯痛','目の疾患']},
+      {no:6,  who:'GB6',  name:'懸釐',   nameEn:'Xuanli',    location:'頭維と曲鬢を結ぶ弧状線の下1/4。',             effects:['偏頭痛','耳鳴り','熱病']},
+      {no:7,  who:'GB7',  name:'曲鬢',   nameEn:'Qubin',     location:'耳前上方、鬢髪前縁と耳尖水平線の交点。',      effects:['偏頭痛','歯痛','頸こり']},
+      {no:8,  who:'GB8',  name:'率谷',   nameEn:'Shuaigu',   location:'耳尖から直上1.5寸。',                         effects:['偏頭痛','眩暈','嘔吐']},
+      {no:9,  who:'GB9',  name:'天衝',   nameEn:'Tianchong', location:'耳根後縁から上方2寸。',                       effects:['頭痛','歯痛','癲癇']},
+      {no:10, who:'GB10', name:'浮白',   nameEn:'Fubai',     location:'耳根後縁から上方1寸。',                       effects:['耳鳴り','頭痛','頸こり']},
+      {no:11, who:'GB11', name:'頭竅陰', nameEn:'Touqiaoyin',location:'乳様突起後上方、天衝と完骨の中点。',           effects:['頭痛','耳鳴り','頸こり']},
+      {no:12, who:'GB12', name:'完骨',   nameEn:'Wangu',     location:'乳様突起後下方陥凹部。',                      effects:['頭痛','不眠','顔面神経麻痺']},
+      {no:13, who:'GB13', name:'本神',   nameEn:'Benshen',   location:'前髪際上方0.5寸、神庭から3寸外方。',          effects:['頭痛','癲癇','精神疾患']},
+      {no:14, who:'GB14', name:'陽白',   nameEn:'Yangbai',   location:'眉の上方1寸、瞳孔線上。',                     effects:['頭痛','眉間痛','目の疾患','顔面麻痺']},
+      {no:15, who:'GB15', name:'頭臨泣', nameEn:'Toulinqi',  location:'前髪際上方0.5寸、瞳孔線上。',                 effects:['頭痛','眩暈','目の疾患']},
+      {no:16, who:'GB16', name:'目窓',   nameEn:'Muchuang',  location:'前髪際上方1.5寸、瞳孔線上。',                 effects:['頭痛','目の疾患','眩暈']},
+      {no:17, who:'GB17', name:'正営',   nameEn:'Zhengying', location:'前髪際上方2.5寸、瞳孔線上。',                 effects:['頭痛','眩暈','歯痛']},
+      {no:18, who:'GB18', name:'承霊',   nameEn:'Chengling', location:'前髪際上方4寸、瞳孔線上。',                   effects:['頭痛','鼻詰まり']},
+      {no:19, who:'GB19', name:'脳空',   nameEn:'Naokong',   location:'脳戸外方3寸、外後頭隆起上縁と同高。',         effects:['頭痛','眩暈','頸こり','癲癇']},
+      {no:20, who:'GB20', name:'風池',   nameEn:'Fengchi',   location:'後頭骨下縁、僧帽筋と胸鎖乳突筋の間陥凹部。', effects:['頭痛','眩暈','目の疾患','肩こり','かぜ']},
+      {no:21, who:'GB21', name:'肩井',   nameEn:'Jianjing',  location:'大椎と肩峰端の中点。',                        effects:['肩こり','頭痛','難産','乳汁不足']},
+      {no:22, who:'GB22', name:'淵腋',   nameEn:'Yuanye',    location:'中腋窩線上、第4肋間。',                       effects:['胸脇痛','上肢麻痺']},
+      {no:23, who:'GB23', name:'輒筋',   nameEn:'Zhejin',    location:'淵腋前方1寸、第4肋間。',                      effects:['胸脇痛','嘔吐','ぜんそく']},
+      {no:24, who:'GB24', name:'日月',   nameEn:'Riyue',     location:'乳頭直下、第7肋間。胆の募穴。',               effects:['胆疾患','黄疸','胃痛','嘔吐']},
+      {no:25, who:'GB25', name:'京門',   nameEn:'Jingmen',   location:'第12肋骨先端。腎の募穴。',                    effects:['腰痛','腎疾患','腹満']},
+      {no:26, who:'GB26', name:'帯脈',   nameEn:'Daimai',    location:'第11肋骨先端の直下、臍と同高。',              effects:['月経不順','白帯下','腰痛']},
+      {no:27, who:'GB27', name:'五枢',   nameEn:'Wushu',     location:'腸骨前上棘の前方0.5寸、臍下3寸と同高。',     effects:['月経不順','白帯下','腰痛']},
+      {no:28, who:'GB28', name:'維道',   nameEn:'Weidao',    location:'腸骨前上棘の前下方0.5寸。',                   effects:['月経不順','白帯下','腰痛']},
+      {no:29, who:'GB29', name:'居髎',   nameEn:'Juliao',    location:'腸骨前上棘と大転子頂点の中点。',              effects:['腰・大腿痛','下肢麻痺']},
+      {no:30, who:'GB30', name:'環跳',   nameEn:'Huantiao',  location:'大転子頂点と仙骨裂孔を結ぶ線の外1/3と内2/3の境界点。', effects:['腰痛','坐骨神経痛','下肢麻痺']},
+      {no:31, who:'GB31', name:'風市',   nameEn:'Fengshi',   location:'大腿外側、膝蓋骨上縁から上方7寸（直立位で中指先端が当たる部位）。', effects:['下肢麻痺','坐骨神経痛','蕁麻疹']},
+      {no:32, who:'GB32', name:'中瀆',   nameEn:'Zhongdu',   location:'大腿外側、膝蓋骨上縁から上方5寸。',           effects:['下肢麻痺','腰・大腿痛']},
+      {no:33, who:'GB33', name:'膝陽関', nameEn:'Xiyangguan',location:'膝関節外側、大腿骨外側上顆上方陥凹部。',     effects:['膝関節痛','膝の浮腫']},
+      {no:34, who:'GB34', name:'陽陵泉', nameEn:'Yanglingquan',location:'腓骨頭前下方陥凹部。合穴。筋会穴。',       effects:['胆疾患','坐骨神経痛','筋の疾患','膝関節痛']},
+      {no:35, who:'GB35', name:'陽交',   nameEn:'Yangjiao',  location:'外果尖から上方7寸、腓骨後縁。陽維脈の郄穴。', effects:['胸脇痛','下肢麻痺','頸こり']},
+      {no:36, who:'GB36', name:'外丘',   nameEn:'Waiqiu',    location:'外果尖から上方7寸、腓骨前縁。郄穴。',         effects:['頸こり','胸脇痛','下肢麻痺']},
+      {no:37, who:'GB37', name:'光明',   nameEn:'Guangming', location:'外果尖から上方5寸、腓骨前縁。絡穴。',         effects:['目の疾患','下肢麻痺','乳腺疾患']},
+      {no:38, who:'GB38', name:'陽輔',   nameEn:'Yangfu',    location:'外果尖から上方4寸、腓骨前縁。経穴。',         effects:['偏頭痛','外踝痛','胸脇痛']},
+      {no:39, who:'GB39', name:'懸鍾',   nameEn:'Xuanzhong', location:'外果尖から上方3寸、腓骨前縁。髄会穴。',       effects:['下肢麻痺','頸こり','痔']},
+      {no:40, who:'GB40', name:'丘墟',   nameEn:'Qiuxu',     location:'外果前下方陥凹部。原穴。',                   effects:['胆疾患','足首痛','胸脇痛']},
+      {no:41, who:'GB41', name:'足臨泣', nameEn:'Zulinqi',   location:'第4第5中足骨底接合部の遠位陥凹部。兪穴。八脈交会穴（帯脈）。', effects:['偏頭痛','月経不順','目の疾患']},
+      {no:42, who:'GB42', name:'地五会', nameEn:'Diwuhui',   location:'第4第5中足骨底接合部の遠位（足臨泣より前）。', effects:['耳鳴り','乳腺炎','足背痛']},
+      {no:43, who:'GB43', name:'侠渓',   nameEn:'Xiaxi',     location:'第4第5趾間、水かきの後縁。榮穴。',           effects:['偏頭痛','耳鳴り','高血圧','発熱']},
+      {no:44, who:'GB44', name:'足竅陰', nameEn:'Zuqiaoyin', location:'第4趾外側爪甲角から0.1寸。井穴。',           effects:['偏頭痛','耳鳴り','不眠']},
+    ]
+  },
+  {
+    key:'LR', name:'足の厭陰肝経', nameEn:'Liver Meridian',
+    color:'#2ecc71', total:14,
+    tsubo:[
+      {no:1,  who:'LR1',  name:'大敦',   nameEn:'Dadun',     location:'母趾外側爪甲角から0.1寸。井穴。',             effects:['疝気','遺尿','月経不順','崩漏']},
+      {no:2,  who:'LR2',  name:'行間',   nameEn:'Xingjian',  location:'第1第2趾間、水かき後縁。榮穴。',              effects:['目の充血','頭痛','肝火亢盛','月経不順']},
+      {no:3,  who:'LR3',  name:'太衝',   nameEn:'Taichong',  location:'第1第2中足骨底接合部遠位陥凹部。原穴・兪穴。', effects:['頭痛','イライラ','月経不順','目の疾患','肝疾患']},
+      {no:4,  who:'LR4',  name:'中封',   nameEn:'Zhongfeng', location:'内果前縁、前脛骨筋腱内縁陥凹部。経穴。',       effects:['疝気','月経不順','排尿障害','踝痛']},
+      {no:5,  who:'LR5',  name:'蠡溝',   nameEn:'Ligou',     location:'内果尖から上方5寸、脛骨内側面中央。絡穴。',   effects:['月経不順','白帯下','排尿障害','下肢麻痺']},
+      {no:6,  who:'LR6',  name:'中都',   nameEn:'Zhongdu',   location:'内果尖から上方7寸、脛骨内側面中央。郄穴。',   effects:['疝気','崩漏','急性肝疾患']},
+      {no:7,  who:'LR7',  name:'膝関',   nameEn:'Xiguan',    location:'脛骨内側顆後下方、陰陵泉後方1寸。',           effects:['膝関節炎','下肢麻痺']},
+      {no:8,  who:'LR8',  name:'曲泉',   nameEn:'Ququan',    location:'膝関節内側横紋上、半腱様筋・半膜様筋腱の前縁。合穴。', effects:['月経不順','排尿障害','膝痛','陰部掻痒']},
+      {no:9,  who:'LR9',  name:'陰包',   nameEn:'Yinbao',    location:'曲泉から上方4寸、縫工筋と薄筋の間。',         effects:['月経不順','排尿障害','腰痛']},
+      {no:10, who:'LR10', name:'足五里', nameEn:'Zuwuli',    location:'気衝から下方3寸、長内転筋の外縁。',           effects:['排尿障害','陰部掻痒','鼠径部痛']},
+      {no:11, who:'LR11', name:'陰廉',   nameEn:'Yinlian',   location:'気衝から下方2寸、長内転筋の外縁。',           effects:['月経不順','大腿内側痛']},
+      {no:12, who:'LR12', name:'急脈',   nameEn:'Jimen',     location:'恥骨結合下縁、前正中線から2.5寸、鼠径部の動脈搏動部外方。', effects:['疝気','陰部痛']},
+      {no:13, who:'LR13', name:'章門',   nameEn:'Zhangmen',  location:'第11浮肋骨先端。脾の募穴・臓会穴。',          effects:['腹満','嘔吐','脾疾患','脇痛']},
+      {no:14, who:'LR14', name:'期門',   nameEn:'Qimen',     location:'乳頭直下、第6肋間。肝の募穴。',               effects:['胸脇痛','肝疾患','乳腺炎','腹満']},
+    ]
+  },
+  {
+    key:'GV', name:'督脈', nameEn:'Governor Vessel',
+    color:'#f39c12', total:28,
+    tsubo:[
+      {no:1,  who:'GV1',  name:'長強',   nameEn:'Changqiang', location:'尾骨尖と肛門の中間。絡穴。',                 effects:['痔','下痢','精神疾患']},
+      {no:2,  who:'GV2',  name:'腰兪',   nameEn:'Yaoshu',     location:'仙骨裂孔。',                                effects:['腰痛','月経不順','癲癇']},
+      {no:3,  who:'GV3',  name:'腰陽関', nameEn:'Yaoyangguan',location:'第4腰椎棘突起下縁陥凹部。',                 effects:['腰痛','下肢麻痺','月経不順','遺精']},
+      {no:4,  who:'GV4',  name:'命門',   nameEn:'Mingmen',    location:'第2腰椎棘突起下縁陥凹部（臍と同高）。',      effects:['腰痛','冷え','月経不順','遺精','腎虚']},
+      {no:5,  who:'GV5',  name:'懸枢',   nameEn:'Xuanshu',    location:'第1腰椎棘突起下縁陥凹部。',                 effects:['腰痛','腹痛','下痢']},
+      {no:6,  who:'GV6',  name:'脊中',   nameEn:'Jizhong',    location:'第11胸椎棘突起下縁陥凹部。',               effects:['腹満','下痢','黄疸']},
+      {no:7,  who:'GV7',  name:'中枢',   nameEn:'Zhongshu',   location:'第10胸椎棘突起下縁陥凹部。',               effects:['腰背痛','腹満']},
+      {no:8,  who:'GV8',  name:'筋縮',   nameEn:'Jinsuo',     location:'第9胸椎棘突起下縁陥凹部。',                effects:['癲癇','背部痛','痙攣']},
+      {no:9,  who:'GV9',  name:'至陽',   nameEn:'Zhiyang',    location:'第7胸椎棘突起下縁陥凹部（肩甲骨下角と同高）。', effects:['黄疸','咳嗽','背部痛']},
+      {no:10, who:'GV10', name:'霊台',   nameEn:'Lingtai',    location:'第6胸椎棘突起下縁陥凹部。',                effects:['咳嗽','ぜんそく','背部痛']},
+      {no:11, who:'GV11', name:'神道',   nameEn:'Shendao',    location:'第5胸椎棘突起下縁陥凹部。',                effects:['心痛','不眠','健忘']},
+      {no:12, who:'GV12', name:'身柱',   nameEn:'Shenzhu',    location:'第3胸椎棘突起下縁陥凹部。',                effects:['咳嗽','発熱','癲癇','小児疳虫']},
+      {no:13, who:'GV13', name:'陶道',   nameEn:'Taodao',     location:'第1胸椎棘突起下縁陥凹部。',                effects:['発熱','頭痛','マラリア']},
+      {no:14, who:'GV14', name:'大椎',   nameEn:'Dazhui',     location:'第7頸椎棘突起下縁陥凹部。',                effects:['発熱','頭痛','頸こり','肩こり','免疫']},
+      {no:15, who:'GV15', name:'瘂門',   nameEn:'Yamen',      location:'後正中線上、後髪際上方0.5寸。',             effects:['言語障害','頭痛','頸こり']},
+      {no:16, who:'GV16', name:'風府',   nameEn:'Fengfu',     location:'後正中線上、後髪際上方1寸。',               effects:['頭痛','頸こり','めまい','かぜ']},
+      {no:17, who:'GV17', name:'脳戸',   nameEn:'Naohu',      location:'外後頭隆起上縁。',                          effects:['頭痛','眩暈','癲癇']},
+      {no:18, who:'GV18', name:'強間',   nameEn:'Qiangjian',  location:'後髪際上方4寸（脳戸上1.5寸）。',           effects:['頭痛','不眠','精神疾患']},
+      {no:19, who:'GV19', name:'後頂',   nameEn:'Hoding',     location:'後髪際上方5.5寸（百会後1.5寸）。',         effects:['頭痛','眩暈','不眠']},
+      {no:20, who:'GV20', name:'百会',   nameEn:'Baihui',     location:'後髪際上方7寸（前後髪際の中点）、両耳尖を結ぶ線上。', effects:['頭痛','眩暈','不眠','脱肛','高血圧']},
+      {no:21, who:'GV21', name:'前頂',   nameEn:'Qianding',   location:'後髪際上方8.5寸（百会前1.5寸）。',         effects:['頭痛','眩暈','鼻詰まり']},
+      {no:22, who:'GV22', name:'顖会',   nameEn:'Xinhui',     location:'前髪際上方2寸。',                          effects:['頭痛','眩暈','鼻詰まり']},
+      {no:23, who:'GV23', name:'上星',   nameEn:'Shangxing',  location:'前髪際上方1寸。',                          effects:['頭痛','鼻詰まり','鼻血','目の充血']},
+      {no:24, who:'GV24', name:'神庭',   nameEn:'Shenting',   location:'前髪際上方0.5寸。',                        effects:['頭痛','不眠','精神疾患','鼻詰まり']},
+      {no:25, who:'GV25', name:'素髎',   nameEn:'Suliao',     location:'鼻先端中央。',                             effects:['鼻疾患','意識障害','低血圧']},
+      {no:26, who:'GV26', name:'水溝',   nameEn:'Shuigou',    location:'人中溝上1/3（鼻柱下）。',                  effects:['意識障害','急性腰痛','顔面神経麻痺']},
+      {no:27, who:'GV27', name:'兌端',   nameEn:'Duiduan',    location:'上唇の中央、唇の移行部。',                 effects:['口内炎','鼻血','意識障害']},
+      {no:28, who:'GV28', name:'龈交',   nameEn:'Yinjiao',    location:'上唇小帯と上歯肉の結合部。',               effects:['口内炎','歯痛','精神疾患']},
+    ]
+  },
+  {
+    key:'CV', name:'任脈', nameEn:'Conception Vessel',
+    color:'#9b59b6', total:24,
+    tsubo:[
+      {no:1,  who:'CV1',  name:'会陰',   nameEn:'Huiyin',   location:'男性：陰嚢と肛門の中間。女性：大陰唇後端と肛門の中間。', effects:['排尿障害','月経不順','痔','溺水救急']},
+      {no:2,  who:'CV2',  name:'曲骨',   nameEn:'Qugu',     location:'恥骨結合上縁、前正中線上。',                 effects:['排尿障害','月経不順','遺精']},
+      {no:3,  who:'CV3',  name:'中極',   nameEn:'Zhongji',  location:'臍下4寸、前正中線上。膀胱の募穴。',          effects:['排尿障害','月経不順','遺精','不妊']},
+      {no:4,  who:'CV4',  name:'関元',   nameEn:'Guanyuan', location:'臍下3寸、前正中線上。小腸の募穴。',          effects:['冷え','月経不順','遺精','腰痛','疲労']},
+      {no:5,  who:'CV5',  name:'石門',   nameEn:'Shimen',   location:'臍下2寸、前正中線上。三焦の募穴。',          effects:['排尿障害','浮腫','月経不順']},
+      {no:6,  who:'CV6',  name:'気海',   nameEn:'Qihai',    location:'臍下1.5寸、前正中線上。',                   effects:['疲労','月経不順','冷え','腹痛']},
+      {no:7,  who:'CV7',  name:'陰交',   nameEn:'Yinjiao',  location:'臍下1寸、前正中線上。',                     effects:['月経不順','腹痛','排尿障害']},
+      {no:8,  who:'CV8',  name:'神闕',   nameEn:'Shenque',  location:'臍中央（刺鍼禁穴）。',                      effects:['腹痛','下痢（灸）','脱症（灸）']},
+      {no:9,  who:'CV9',  name:'水分',   nameEn:'Shuifen',  location:'臍上1寸、前正中線上。',                     effects:['浮腫','腹痛','下痢']},
+      {no:10, who:'CV10', name:'下脘',   nameEn:'Xiawan',   location:'臍上2寸、前正中線上。',                     effects:['胃痛','消化不良','下痢']},
+      {no:11, who:'CV11', name:'建里',   nameEn:'Jianli',   location:'臍上3寸、前正中線上。',                     effects:['胃痛','食欲不振','嘔吐']},
+      {no:12, who:'CV12', name:'中脘',   nameEn:'Zhongwan', location:'臍上4寸（剣状突起と臍の中点）。胃の募穴・腑会穴。', effects:['胃痛','消化不良','嘔吐','食欲不振']},
+      {no:13, who:'CV13', name:'上脘',   nameEn:'Shangwan', location:'臍上5寸、前正中線上。',                     effects:['胃痛','嘔吐','癲癇']},
+      {no:14, who:'CV14', name:'巨闕',   nameEn:'Juque',    location:'臍上6寸、前正中線上。心の募穴。',           effects:['心痛','動悸','嘔吐','精神疾患']},
+      {no:15, who:'CV15', name:'鳩尾',   nameEn:'Jiuwei',   location:'剣状突起先端から下方1寸（臍上7寸）。絡穴。', effects:['心痛','嘔吐','癲癇']},
+      {no:16, who:'CV16', name:'中庭',   nameEn:'Zhongting',location:'胸骨体下端、前正中線上。',                  effects:['胸満','嘔吐','食欲不振']},
+      {no:17, who:'CV17', name:'膻中',   nameEn:'Danzhong', location:'第4肋間と同高、前正中線上（乳頭間中点）。心包の募穴・気会穴。', effects:['胸痛','動悸','せき','乳汁不足']},
+      {no:18, who:'CV18', name:'玉堂',   nameEn:'Yutang',   location:'第3肋間と同高、前正中線上。',               effects:['胸痛','せき','嘔吐']},
+      {no:19, who:'CV19', name:'紫宮',   nameEn:'Zigong',   location:'第2肋間と同高、前正中線上。',               effects:['胸痛','せき']},
+      {no:20, who:'CV20', name:'華蓋',   nameEn:'Huagai',   location:'第1肋間と同高、前正中線上。',               effects:['胸痛','せき','ぜんそく']},
+      {no:21, who:'CV21', name:'璇璣',   nameEn:'Xuanji',   location:'胸骨柄上縁から下方1寸、前正中線上。',       effects:['胸痛','せき','ぜんそく']},
+      {no:22, who:'CV22', name:'天突',   nameEn:'Tiantu',   location:'胸骨上窩中央。',                            effects:['せき','ぜんそく','咽頭痛','梅核気']},
+      {no:23, who:'CV23', name:'廉泉',   nameEn:'Lianquan', location:'前正中線上、喉頭隆起上方の舌骨上縁陥凹部。', effects:['言語障害','嚥下困難','舌の疾患']},
+      {no:24, who:'CV24', name:'承漿',   nameEn:'Chengjiang',location:'頤唇溝中央。',                             effects:['口喎','顔面神経麻痺','歯痛','口内炎']},
+    ]
+  },
+];
+
+// 全穴をフラットなリストに変換
+const ALL_TSUBO = [];
+MERIDIANS.forEach(m => {
+  m.tsubo.forEach(t => {
+    ALL_TSUBO.push({
+      ...t,
+      meridianKey: m.key,
+      meridianName: m.name,
+      meridianColor: m.color,
+    });
+  });
+});
+
+
+
+// ────────────────────────────────────────────
+// 優先16穴
+// ────────────────────────────────────────────
+const PRIORITY_WHO = ['LI4','ST36','SP6','LR3','PC6','HT7','KI3','GB20',
+  'GV20','CV4','CV6','CV12','BL23','GB21','LI11','SP10'];
+const PRIORITY_REASON = {
+  'LI4' :'万能・最頻用。頭痛・鼻・便秘・肩こり',
+  'ST36':'補気の代表。胃腸・疲労・免疫',
+  'SP6' :'婦人科・冷え・不眠・むくみ',
+  'LR3' :'肝気・ストレス・頭痛・月経不順',
+  'PC6' :'吐きけ・動悸・乗り物酔い',
+  'HT7' :'不眠・動悸・精神疲労',
+  'KI3' :'腎虚・腰痛・老化予防・耳鳴り',
+  'GB20':'頭痛・肩こり・目の疲れ・かぜ',
+  'GV20':'頭頂の万能穴。頭痛・めまい・不眠',
+  'CV4' :'冷え・月経不順・補腎。温灸に最適',
+  'CV6' :'気虚・疲労・月経不順',
+  'CV12':'胃の募穴。胃痛・消化不良・嘔吐',
+  'BL23':'腎の背兪穴。腰痛・腎虚・頻尿',
+  'GB21':'肩こりの代表穴',
+  'LI11':'発熱・高血圧・皮膚疾患',
+  'SP10':'皮膚疾患・月経不順・血行促進',
+};
+
+// ────────────────────────────────────────────
+// STATE
+// ────────────────────────────────────────────
+let learned = new Set(JSON.parse(localStorage.getItem('kk_learned')||'[]'));
+let scores  = JSON.parse(localStorage.getItem('kk_scores')||'[]');
+let fcMeridian = 'all';
+let fcList = [];
+let fcIdx  = 0;
+let fcFlipped = false;
+let qzList = [];
+let qzIdx  = 0;
+let qzOk   = 0;
+let qzDone = false;
+let listMeridian = 'all';
+let sheetKey = null;
+
+function save(){
+  localStorage.setItem('kk_learned', JSON.stringify([...learned]));
+  localStorage.setItem('kk_scores',  JSON.stringify(scores));
+  updateStats();
+}
+
+function updateStats(){
+  const n = learned.size, t = ALL_TSUBO.length;
+  document.getElementById('hdrLearned').textContent = n;
+  document.getElementById('hdrTotal').textContent   = t;
+  document.getElementById('stTotal').textContent    = t;
+  document.getElementById('stLearned').textContent  = n;
+  const pn = PRIORITY_WHO.filter(w=>learned.has(w)).length;
+  document.getElementById('stPriority').textContent = pn+'/16';
+}
+
+// ────────────────────────────────────────────
+// NAVIGATION
+// ────────────────────────────────────────────
+function showScr(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('scr-'+id).classList.add('on');
+  document.getElementById('tab-'+id)?.classList.add('on');
+}
+function goFlash(){ showScr('flash'); buildFcList(); renderCard(); }
+function goPriority(){
+  showScr('flash');
+  fcMeridian='priority';
+  document.querySelectorAll('#fcMeridianFilter .mchip').forEach(c=>c.classList.remove('on'));
+  const chips=document.querySelectorAll('#fcMeridianFilter .mchip');
+  chips[chips.length-1].classList.add('on');
+  buildFcList(); fcIdx=0; renderCard();
+}
+function goQuiz(){  showScr('quiz');  startQuiz(); }
+function goList(){  showScr('list');  buildListFilters(); renderList(); }
+
+// ────────────────────────────────────────────
+// FLASH CARD
+// ────────────────────────────────────────────
+function buildFcFilters(){
+  const el = document.getElementById('fcMeridianFilter');
+  el.innerHTML = '<div class="mchip on" onclick="setFcMeridian(\'all\',this)">すべて</div>';
+  MERIDIANS.forEach(m=>{
+    el.innerHTML += `<div class="mchip" onclick="setFcMeridian('${m.key}',this)">${m.name.replace('の','')}</div>`;
+  });
+  el.innerHTML += '<div class="mchip" onclick="setFcMeridian(\'unknown\',this)">未習得のみ</div>';
+}
+function setFcMeridian(key, el){
+  fcMeridian = key;
+  document.querySelectorAll('#fcMeridianFilter .mchip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  buildFcList(); fcIdx=0; renderCard();
+}
+function buildFcList(){
+  if(fcMeridian==='all') fcList=[...ALL_TSUBO];
+  else if(fcMeridian==='unknown') fcList=ALL_TSUBO.filter(t=>!learned.has(t.who));
+  else if(fcMeridian==='priority') fcList=PRIORITY_WHO.map(w=>ALL_TSUBO.find(t=>t.who===w)).filter(Boolean);
+  else fcList=ALL_TSUBO.filter(t=>t.meridianKey===fcMeridian);
+  if(!fcList.length) fcList=[...ALL_TSUBO];
+}
+function renderCard(){
+  const t = fcList[fcIdx]; if(!t) return;
+  fcFlipped = false;
+  document.getElementById('fcScene').classList.remove('flipped');
+  document.getElementById('fcMeta').textContent = `${fcIdx+1} / ${fcList.length}`;
+  document.getElementById('fcBar').style.width  = ((fcIdx+1)/fcList.length*100)+'%';
+  document.getElementById('fcMeridianLabel').textContent = t.meridianName;
+  document.getElementById('fcWho').textContent   = t.who;
+  document.getElementById('fcKanji').textContent = t.name;
+  document.getElementById('fcRoman').textContent = t.nameEn;
+  document.getElementById('fcMer').textContent   = t.meridianName;
+  const reason = PRIORITY_REASON[t.who];
+  document.getElementById('fcLoc').textContent   = t.location;
+  const reasonEl = document.getElementById('fcReason');
+  if(reasonEl){
+    if(reason){ reasonEl.textContent='⭐ '+reason; reasonEl.style.display='block'; }
+    else reasonEl.style.display='none';
+  }
+  document.getElementById('fcTags').innerHTML    = t.effects.map(e=>`<span class="fc-tag">${e}</span>`).join('');
+}
+function flipCard(){
+  fcFlipped=!fcFlipped;
+  document.getElementById('fcScene').classList.toggle('flipped',fcFlipped);
+}
+function fcMove(dir){
+  fcIdx = (fcIdx+dir+fcList.length)%fcList.length;
+  renderCard();
+}
+function markCard(ok){
+  const t=fcList[fcIdx];
+  if(ok) learned.add(t.who); else learned.delete(t.who);
+  save(); fcMove(1);
+}
+
+// ────────────────────────────────────────────
+// QUIZ
+// ────────────────────────────────────────────
+const QZ_N = 10;
+const QZ_TYPES = ['nameFromWho']; // 経絡名+WHO番号→ツボ名のみ
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; }
+
+function startQuiz(){
+  document.getElementById('qzResult').style.display='none';
+  document.getElementById('qzChoices').style.display='flex';
+  document.getElementById('qzBar').style.display='flex';
+  document.getElementById('qzNext').style.display='none';
+  document.getElementById('qzExp').classList.remove('on');
+  qzList = shuffle([...ALL_TSUBO]).slice(0,QZ_N);
+  qzIdx=0; qzOk=0; qzDone=false;
+  renderQBar(); renderQ();
+}
+function renderQBar(){
+  document.getElementById('qzBar').innerHTML = qzList.map((_,i)=>`<div class="qz-seg" id="qseg${i}"></div>`).join('');
+}
+function renderQ(){
+  if(qzIdx>=qzList.length){showQResult();return;}
+  document.getElementById('qzExp').classList.remove('on');
+  document.getElementById('qzNext').style.display='none';
+  qzDone=false;
+  const t = qzList[qzIdx];
+  // 経絡名＋WHO番号 → ツボ名
+  let qType,qMain,qSub,correct,makeChoice;
+  const others = ()=>shuffle(ALL_TSUBO.filter(x=>x.who!==t.who && x.meridianKey===t.meridianKey)).slice(0,3);
+  const othersAll = ()=>shuffle(ALL_TSUBO.filter(x=>x.who!==t.who)).slice(0,3);
+  qType='この番号の経穴名は？';
+  qMain=t.who;
+  qSub=t.meridianName;
+  correct=t.name;
+  // 同経絡から3択を優先、足りなければ全体から補完
+  const sameM = shuffle(ALL_TSUBO.filter(x=>x.who!==t.who && x.meridianKey===t.meridianKey)).slice(0,3);
+  const pad   = shuffle(ALL_TSUBO.filter(x=>x.who!==t.who && x.meridianKey!==t.meridianKey)).slice(0, 3-sameM.length);
+  const wrongPool = [...sameM, ...pad];
+  makeChoice=x=>x.name;
+  document.getElementById('qzType').textContent=qType;
+  document.getElementById('qzMain').textContent=qMain;
+  document.getElementById('qzSub').textContent=qSub;
+  const wrongs=wrongPool.map(makeChoice);
+  const choices=shuffle([correct,...wrongs]);
+  const el=document.getElementById('qzChoices');
+  el.innerHTML='';
+  choices.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='qz-choice'; b.textContent=c;
+    b.onclick=()=>answerQ(c,correct,b,t);
+    el.appendChild(b);
+  });
+}
+function answerQ(chosen,correct,btn,t){
+  if(qzDone)return; qzDone=true;
+  const ok=chosen===correct;
+  if(ok){qzOk++;btn.classList.add('ok');learned.add(t.who);}
+  else btn.classList.add('ng');
+  document.querySelectorAll('.qz-choice').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===correct&&!ok) b.classList.add('reveal');
+  });
+  const seg=document.getElementById('qseg'+qzIdx);
+  if(seg) seg.classList.add(ok?'ok':'ng');
+  const exp=document.getElementById('qzExp');
+  document.getElementById('qzExpText').innerHTML=
+    `<strong>${t.name}（${t.who}）</strong>　${t.meridianName}<br>`+
+    `📌 ${t.location}<br>効果：${t.effects.join('・')}`;
+  exp.classList.add('on');
+  qzIdx++;
+  document.getElementById('qzNext').style.display='block';
+  save();
+}
+function nextQ(){ renderQ(); }
+function showQResult(){
+  const pct=Math.round(qzOk/QZ_N*100);
+  scores.push(pct); if(scores.length>30) scores.shift(); save();
+  document.getElementById('qzChoices').style.display='none';
+  document.getElementById('qzBar').style.display='none';
+  document.getElementById('qzNext').style.display='none';
+  document.getElementById('qzExp').classList.remove('on');
+  const r=document.getElementById('qzResult');
+  r.style.display='block';
+  document.getElementById('qzResultN').textContent=`${qzOk}/${QZ_N}`;
+  document.getElementById('qzResultL').textContent=`正解率 ${pct}%　${pct>=80?'🎉 素晴らしい！':pct>=60?'👍 もう少し！':'📚 復習しよう'}`;
+}
+
+// ────────────────────────────────────────────
+// LIST
+// ────────────────────────────────────────────
+function buildListFilters(){
+  const el=document.getElementById('listMeridianFilter');
+  if(el.innerHTML) return;
+  el.innerHTML='<div class="mchip on" onclick="setListMeridian(\'all\',this)">すべて</div>';
+  MERIDIANS.forEach(m=>{
+    el.innerHTML+=`<div class="mchip" onclick="setListMeridian('${m.key}',this)">${m.name.replace('の','')}</div>`;
+  });
+}
+function setListMeridian(key,el){
+  listMeridian=key;
+  document.querySelectorAll('#listMeridianFilter .mchip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  renderList();
+}
+function renderList(){
+  const q=(document.getElementById('listSearch').value||'').trim();
+  let list = listMeridian==='all' ? ALL_TSUBO : ALL_TSUBO.filter(t=>t.meridianKey===listMeridian);
+  if(q) list=list.filter(t=>t.name.includes(q)||t.who.toLowerCase().includes(q.toLowerCase())||t.nameEn.toLowerCase().includes(q.toLowerCase()));
+  const body=document.getElementById('listBody');
+  if(!list.length){body.innerHTML='<div style="text-align:center;color:var(--muted);padding:32px;">見つかりません</div>';return;}
+  // group by meridian
+  const groups={};
+  list.forEach(t=>{
+    if(!groups[t.meridianKey]) groups[t.meridianKey]={name:t.meridianName,color:t.meridianColor,items:[]};
+    groups[t.meridianKey].items.push(t);
+  });
+  body.innerHTML='';
+  Object.values(groups).forEach(g=>{
+    const sec=document.createElement('div');
+    sec.className='list-section';
+    sec.innerHTML=`<div class="list-section-hdr" style="color:${g.color||'var(--gold)'}">${g.name}</div>`;
+    g.items.forEach(t=>{
+      const d=document.createElement('div');
+      d.className='list-item'+(learned.has(t.who)?' learned':'');
+      d.innerHTML=`<span class="li-who">${t.who}</span><span class="li-name">${t.name}</span><span class="li-roman">${t.nameEn}</span><span class="li-check">${learned.has(t.who)?'✓':''}</span>`;
+      d.onclick=()=>openSheet(t.who);
+      sec.appendChild(d);
+    });
+    body.appendChild(sec);
+  });
+}
+
+// ────────────────────────────────────────────
+// DETAIL SHEET
+// ────────────────────────────────────────────
+function openSheet(who){
+  sheetKey=who;
+  const t=ALL_TSUBO.find(x=>x.who===who); if(!t) return;
+  document.getElementById('shWho').textContent      = t.who;
+  document.getElementById('shName').textContent     = t.name;
+  document.getElementById('shRoman').textContent    = t.nameEn;
+  document.getElementById('shMeridian').textContent = t.meridianName;
+  document.getElementById('shLoc').textContent      = t.location;
+  document.getElementById('shTags').innerHTML       = t.effects.map(e=>`<span class="sh-tag">${e}</span>`).join('');
+  const btn=document.getElementById('shLearnBtn');
+  if(learned.has(who)){btn.textContent='✓ 習得済み';btn.classList.add('done');}
+  else{btn.textContent='✓ 習得済みにする';btn.classList.remove('done');}
+  document.getElementById('sheetOverlay').classList.add('on');
+  setTimeout(()=>document.getElementById('sheet').classList.add('on'),10);
+}
+function closeSheet(){
+  document.getElementById('sheet').classList.remove('on');
+  document.getElementById('sheetOverlay').classList.remove('on');
+}
+function toggleLearnedSheet(){
+  if(!sheetKey) return;
+  if(learned.has(sheetKey)) learned.delete(sheetKey);
+  else learned.add(sheetKey);
+  save();
+  openSheet(sheetKey);
+  renderList();
+}
+
+// ────────────────────────────────────────────
+// INIT
+// ────────────────────────────────────────────
+buildFcFilters();
+buildFcList();
+renderCard();
+updateStats();
+</script>
+</body>
+</html>
